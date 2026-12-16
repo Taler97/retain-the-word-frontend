@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain / 留住 — 阅读与词汇学习界面设计原型 v0.1。静态设计稿，不是应用代码。">
+  <title>留住 — 阅读与词汇 · 设计原型</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./preview.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></symbol>
+  <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.5 4.3 3.5 4.5v14c5-.2 7 .5 8.5 2 1.5-1.5 3.5-2.2 8.5-2v-14c-5-.2-7 .5-8.5 2Z"/><path d="M12 6.5v14"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4.5h12v16l-6-3.8-6 3.8z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3l4-3v11l-4-3H4z"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.7 6.3a8.2 8.2 0 0 1 0 11.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c4 0 6.5-2.6 6.5-6.2 0-2.9-1.7-4.7-3.1-6.6-.8-1-1.3-2-1.4-3.7-2 1.6-3.1 3.4-3.1 5.7 0 1.7.8 2.6 1.4 3.5-1.2-.3-2-1.2-2.4-2.3C8 13 5.5 14.3 5.5 15.7 5.5 18.5 7.8 21 12 21Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.7"/><path d="M15.7 15.7L21 21"/></symbol>
+  <symbol id="i-highlighter" viewBox="0 0 24 24"><path d="M15 4l5 5-8.5 8.5H6.5v-5L15 4Z"/><path d="M13 6l5 5M4 21h16"/></symbol>
+  <symbol id="i-underline" viewBox="0 0 24 24"><path d="M7 4v9a5 5 0 0 0 10 0V4M5 20h14"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="7.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-connector" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"/><path d="M14.5 6.5l3 3"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.4L11 19 5 3Z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H10a6 6 0 0 0-6 6v1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M14 7h6M14 12h4M14 17h2"/></symbol>
+</svg>
+
+<!-- ============================================================
+     AUTH · 登录
+     ============================================================ -->
+<main id="screen-auth" class="auth-screen screen" data-screen="auth" aria-label="登录">
+  <div class="auth-grid">
+    <section class="auth-art" aria-label="留住，读到的留下来。">
+      <a class="brand" href="?screen=today" data-go="today" aria-label="留住 · 返回今天">
+        <span class="brand-mark" aria-hidden="true">留</span>
+        <span class="brand-word">留住<small>RETAIN THE WORD</small></span>
+      </a>
+      <div class="auth-quote-wrap">
+        <p class="auth-overline">READ · NOTICE · RETAIN</p>
+        <h1 class="auth-quote">读到的，<span class="second">留下来<span class="dot-word">。</span></span></h1>
+        <p class="auth-art-en">Words we meet should not pass us by.</p>
+        <p class="auth-art-sentence">读原版文章，把不认识的词收进页边；<br>在刚刚好的时候，再与它见一面。</p>
+      </div>
+      <div class="auth-snippet" aria-hidden="true">
+        <div class="auth-snippet-word"><span>unexamined</span></div>
+        <div class="auth-snippet-phon">/ˌʌn.ɪɡˈzæm.ɪnd/</div>
+        <div class="auth-snippet-gloss">未经审视的；未加检查的</div>
+        <div class="auth-snippet-side">未经审视的生活，<br>不值得过。</div>
+      </div>
+      <div class="auth-foot"><span>RETAIN · 2026</span><span>把词放回句子里。</span></div>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-mobile-brand" aria-hidden="true"><span class="brand-mark">留</span><span class="brand-word">留住<small>RETAIN THE WORD</small></span></div>
+        <p class="kicker">WELCOME BACK</p>
+        <h1>再见到你，<br>刚好。</h1>
+        <p>登录后继续今天的阅读与复习。<br>你的词、你的页边，都还在。</p>
+        <form class="auth-form" action="#" onsubmit="return false" autocomplete="off">
+          <label class="field"><span class="field-label">邮箱</span><input class="input" type="email" value="lin.mo@retain.me" aria-label="邮箱（示例）" readonly></label>
+          <label class="field"><span class="field-label">密码</span><input class="input" type="password" value="retain-demo" aria-label="密码（示例）" readonly></label>
+          <div class="auth-extra">
+            <label><input type="checkbox" checked> 在这台设备上保持登录</label>
+            <button class="btn-link" type="button">忘记密码？</button>
+          </div>
+          <button class="btn btn-primary auth-submit" type="button" data-go="today">进入今天 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+        </form>
+        <div class="auth-divider"><span>新来的？</span></div>
+        <p class="auth-register">第一次来到页边？ <a href="?screen=auth" data-go="auth">创建一个账号</a></p>
+        <p class="auth-legal">继续即表示你同意服务条款与隐私说明。<br>本页为设计原型，邮箱、密码均为示例数据。</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ============================================================
+     APP SHELL · rail + main pages
+     ============================================================ -->
+<div class="app-shell" id="appShell">
+  <aside class="rail" aria-label="主导航">
+    <a class="brand" href="?screen=today" data-go="today" aria-label="留住 · 今天">
+      <span class="brand-mark" aria-hidden="true">留</span>
+      <span class="brand-word">留住<small>RETAIN THE WORD</small></span>
+    </a>
+    <nav class="rail-nav" aria-label="主要页面">
+      <p class="rail-kicker">YOUR DAYS</p>
+      <a class="rail-link" href="?screen=today" data-go="today" data-nav="today" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span class="rail-word">今天</span><span class="rail-num">01</span></a>
+      <a class="rail-link" href="?screen=read" data-go="read" data-nav="read"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg><span class="rail-word">阅读</span><span class="rail-num">02</span></a>
+      <a class="rail-link" href="?screen=notebook" data-go="notebook" data-nav="library"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span class="rail-word">词库</span><span class="rail-num">03</span></a>
+      <a class="rail-link" href="?screen=progress" data-go="progress" data-nav="progress"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span class="rail-word">进度</span><span class="rail-num">04</span></a>
+    </nav>
+    <div class="rail-foot">
+      <p class="rail-quote">词语不是标本，<br>是你在句子里<br>遇见的一个人。</p>
+      <div class="rail-rule"></div>
+      <a class="rail-link" href="?screen=settings" data-go="settings" data-nav="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="rail-word">设置</span></a>
+      <div class="profile"><span class="avatar" aria-hidden="true">林</span><div><div class="profile-name">林默</div><div class="profile-mail">lin.mo@retain.me</div></div></div>
+    </div>
+  </aside>
+  <div class="main-page">
+
+    <!-- TODAY -->
+    <main id="screen-today" class="screen" data-screen="today" aria-label="今天">
+      <div class="page-content">
+        <header class="page-head today-head">
+          <div>
+            <p class="kicker">WEDNESDAY · DEC 16</p>
+            <h1>今天，和词<br>再见一面。</h1>
+            <p class="lede">先清掉该复习的，再认识一点新的。<br>不用赶，按自己的节奏来。</p>
+          </div>
+          <div class="date-stamp" aria-label="12月16日，星期三，2026年">
+            <span class="day">16</span>
+            <span class="when">十二月 · 星期三<br>2026</span>
+          </div>
+        </header>
+        <div class="today-layout">
+          <section class="plan-card" aria-label="今日学习计划">
+            <header class="plan-header">
+              <div><p class="kicker">TODAY’S PLAN</p><h2 class="plan-title">今日计划</h2></div>
+              <p class="plan-head-note"><strong>30 个词</strong>约 9 分钟，可分段完成</p>
+            </header>
+            <div class="task-row task-row--review">
+              <div class="task-figure"><span class="task-number">10</span><span class="task-unit">WORDS · 复习</span></div>
+              <div class="task-copy">
+                <p class="kicker">REVIEW FIRST</p>
+                <h3 class="task-title">把快要忘记的，捞回来。</h3>
+                <p class="task-desc">4 个忘记的词，6 个到期的词。先从这里开始，记忆会回来得更稳。</p>
+                <div class="task-tags"><span class="tag tag--red">4 个再学一次</span><span class="tag tag--neutral">6 个到期</span></div>
+              </div>
+              <button class="btn btn-primary task-action" type="button" data-go="review">开始复习 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+            </div>
+            <div class="task-row task-row--new">
+              <div class="task-figure"><span class="task-number">20</span><span class="task-unit">WORDS · 新词</span></div>
+              <div class="task-copy">
+                <p class="kicker">LEARN A LITTLE</p>
+                <h3 class="task-title">认识一点新的，不贪多。</h3>
+                <p class="task-desc">从四级核心词汇里挑选。今天先见 20 个，按词频从常用到少见。</p>
+                <div class="task-tags"><span class="tag tag--green">四级核心词汇</span><span class="tag tag--neutral">词频 1–2</span></div>
+              </div>
+              <button class="btn btn-outline task-action" type="button" data-go="new">开始新词 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+            </div>
+            <footer class="plan-foot"><span><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> 预计 9 分钟 · 分成两段也作数</span><span>今日已完成 0 / 30</span></footer>
+          </section>
+          <div class="side-stack">
+            <section class="streak-card" aria-label="连续学习天数">
+              <div class="streak-top"><p class="kicker">DAILY RHYTHM</p><span class="streak-live"><i class="dot" aria-hidden="true"></i>今天还没落笔</span></div>
+              <div class="streak-main"><div class="streak-big">04</div><div class="streak-side"><strong>天连续</strong><small>最长 7 天 · 今天从一点开始</small></div></div>
+              <p class="streak-quote">“读一点，记一个词。<br>连续性不靠意志，靠刚刚好的量。”</p>
+            </section>
+            <section class="side-card" aria-label="当前词书">
+              <div class="side-card-head">
+                <div><p class="kicker">CURRENT BOOK</p><h2>四级核心词汇</h2></div>
+                <span class="tag tag--green">正在学</span>
+              </div>
+              <div class="mini-progress" aria-hidden="true"><span style="width:12%"></span></div>
+              <div class="book-mini-meta"><span>已学 192 / 1,603 词</span><span class="tnum">12%</span></div>
+              <button class="btn-link" type="button" data-go="books">看看词书 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+            </section>
+            <section class="read-callout" aria-label="今日推荐文章">
+              <p class="kicker">BETWEEN THE LINES</p>
+              <h3>今天的阅读，<br>在页边等你。</h3>
+              <p>“Socrates and his House”<br>131 词 · 8 个新词 · 约 1 分钟</p>
+              <button class="btn-link" type="button" data-go="reader">读这一篇 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+
+    <!-- READ · shelf -->
+    <main id="screen-read" class="screen" data-screen="read" aria-label="阅读书架">
+      <div class="page-content read-page">
+        <header class="page-head read-head">
+          <div>
+            <p class="kicker">THE READING ROOM</p>
+            <h1>把一篇，<br>读完。</h1>
+            <p class="lede">挑一篇刚好够得着的。<br>遇见生词，就把它留在页边。</p>
+          </div>
+          <div class="read-tally"><strong>55</strong><span>篇可选<br><small>按你的新词率排好</small></span></div>
+        </header>
+        <article class="feature-article" aria-label="推荐阅读">
+          <div class="feature-copy">
+            <div class="feature-kicker-row"><span class="tag tag--gold">为你推荐</span><span class="tag tag--outline">哲学 · 随笔</span></div>
+            <h2 class="feature-title">Socrates and his House</h2>
+            <p class="feature-deck">有人问苏格拉底住在哪里。他的回答，让「足够」这个词多了一层意味。</p>
+            <div class="feature-meta"><span>131 词</span><span class="sep" aria-hidden="true"></span><span class="new-rate">8 个新词 · 6.1%</span><span class="sep" aria-hidden="true"></span><span>约 1 分钟</span></div>
+            <div class="feature-actions">
+              <button class="btn btn-primary" type="button" data-go="reader">开始阅读 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+              <span class="meta">已保存画布 · 3 条页边批注</span>
+            </div>
+          </div>
+          <div class="feature-art" aria-hidden="true">
+            <span class="feature-folio">PLATO · ON THE GOOD LIFE</span>
+            <span class="feature-letter">A</span>
+            <p class="feature-ornament">“The unexamined life<br>is not worth living.”<br><span>未经审视的生活，不值得过。</span></p>
+            <svg class="annotation-arrow" viewBox="0 0 70 56"><path d="M5 6c28-3 43 13 39 31M44 37l1 15 12-11"/></svg>
+          </div>
+        </article>
+        <div class="shelf-head">
+          <div><p class="kicker">ON YOUR SHELF</p><h2 class="shelf-title">适合此刻的你</h2></div>
+          <div class="shelf-controls">
+            <div class="segmented" aria-label="排序方式">
+              <button type="button" aria-pressed="true">推荐</button>
+              <button type="button" aria-pressed="false">最新</button>
+            </div>
+            <div class="filter-chips" aria-label="难度筛选">
+              <button class="filter-chip" type="button" aria-pressed="true">全部</button>
+              <button class="filter-chip" type="button" aria-pressed="false">轻松</button>
+              <button class="filter-chip" type="button" aria-pressed="false">适中</button>
+              <button class="filter-chip" type="button" aria-pressed="false">有挑战</button>
+            </div>
+          </div>
+        </div>
+        <div class="article-grid">
+          <article class="article-card">
+            <div class="article-top"><span class="tag tag--outline">适中</span><span class="article-rate"><b>5.5%</b> 新词率</span></div>
+            <h3 class="article-title">The Quiet Power of Doing Nothing</h3>
+            <div class="article-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="article-foot"><span>218 词 · 2 分钟</span><button class="article-open" type="button" data-go="reader">阅读 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+          </article>
+          <article class="article-card">
+            <div class="article-top"><span class="tag tag--outline">有挑战</span><span class="article-rate"><b>2.3%</b> 新词率</span></div>
+            <h3 class="article-title">Why We Forget Almost Everything</h3>
+            <div class="article-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="article-foot"><span>174 词 · 2 分钟</span><button class="article-open" type="button" data-go="reader">阅读 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+          </article>
+          <article class="article-card">
+            <div class="article-top"><span class="tag tag--outline">轻松</span><span class="article-rate"><b>3.2%</b> 新词率</span></div>
+            <h3 class="article-title">A Short History of the Margins</h3>
+            <div class="article-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="article-foot"><span>156 词 · 1 分钟</span><span class="canvas-mark"><svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg>2 条批注</span></div>
+          </article>
+        </div>
+        <div class="shelf-foot">
+          <span>第 1–20 篇，共 55 篇 · 新词率越高，读起来越费力</span>
+          <div class="pagination"><button class="icon-btn" type="button" aria-label="上一页" disabled><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg></button><span class="page">01 / 03</span><button class="icon-btn" type="button" aria-label="下一页"><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div>
+        </div>
+      </div>
+    </main>
+
+
+    <!-- WORD · detail -->
+    <main id="screen-word" class="screen" data-screen="word" aria-label="词条">
+      <div class="page-content word-page">
+        <nav class="word-crumb" aria-label="词条路径"><a href="?screen=notebook" data-go="notebook">词库</a><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>unexamined</span></nav>
+        <header class="word-header">
+          <div>
+            <p class="kicker">WORD NOTEBOOK · 03</p>
+            <div class="word-headline"><h1 class="word-lemma">unexamined</h1><button class="icon-btn icon-btn--bordered" type="button" aria-label="播放 unexamined 发音"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg></button></div>
+            <div class="word-prons"><span><span class="pron-label">UK</span>/ˌʌn.ɪɡˈzæm.ɪnd/</span><span><span class="pron-label">US</span>/ˌʌn.ɪɡˈzæm.ɪnd/</span></div>
+            <div class="word-tags"><span class="tag tag--green">四级核心词汇</span><span class="tag tag--outline">词频 1–2</span><span class="tag tag--gold">阅读遇见</span></div>
+          </div>
+          <div class="word-actions"><button class="btn btn-primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> 已在生词本</button><button class="icon-btn icon-btn--bordered" type="button" aria-label="更多操作"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></button></div>
+        </header>
+
+        <div class="word-layout">
+          <div class="word-main">
+            <section class="word-section">
+              <h2>释义 <span>MEANING</span></h2>
+              <div class="sense-list">
+                <div class="sense-item"><span class="sense-no">01</span><div><div class="sense-zh"><span class="sense-pos">adj.</span>未经审视的；没有认真想过的</div><p class="sense-en">not carefully examined or thought about</p></div></div>
+                <div class="sense-item"><span class="sense-no">02</span><div><div class="sense-zh"><span class="sense-pos">adj.</span>未检查的；未检验的</div><p class="sense-en">not inspected or checked for problems</p></div></div>
+              </div>
+            </section>
+
+            <section class="word-section">
+              <h2>例句 <span>IN CONTEXT</span></h2>
+              <div class="example-stack">
+                <article class="word-example"><p>He began to question the <em>unexamined</em> habits of every crowded day.</p><small>他开始质疑每个忙碌日子里那些未经审视的习惯。</small></article>
+                <article class="word-example"><p>An <em>unexamined</em> assumption can be the quietest source of error.</p><small>一个未经检验的假设，可能是最安静的误会来源。</small></article>
+              </div>
+            </section>
+
+            <section class="word-section">
+              <h2>同根词 <span>WORD FAMILY</span></h2>
+              <div class="word-family">
+                <div class="family-item"><span class="family-word">examine</span><span class="family-type">v. 检查；审视</span></div>
+                <div class="family-item"><span class="family-word">examination</span><span class="family-type">n. 检查；考试</span></div>
+                <div class="family-item"><span class="family-word">examined</span><span class="family-type">adj. 被检查的</span></div>
+              </div>
+              <div class="root-line"><span class="root-chip">examin =</span><span class="root-meaning">称量；检验</span><span class="root-origin">拉丁语 examinare “称量、衡量”</span></div>
+            </section>
+
+            <section class="word-section">
+              <h2>近义词 <span>RELATIONS</span></h2>
+              <div class="relation-groups">
+                <div><p class="relation-label">近义 · SYNONYMS</p><div class="relation-list"><span class="relation-item"><strong>uninspected</strong><span>未经检查的</span></span><span class="relation-item"><strong>unstudied</strong><span>未经研究的</span></span><span class="relation-item"><strong>unchecked</strong><span>未核实的</span></span></div></div>
+                <div><p class="relation-label">反义 · ANTONYMS</p><div class="relation-list"><span class="relation-item"><strong>examined</strong><span>已检查的</span></span><span class="relation-item"><strong>tested</strong><span>经检验的</span></span></div></div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="word-aside" aria-label="你的学习印记">
+            <section class="word-state">
+              <div class="word-state-top"><p class="kicker">YOUR FOOTPRINT</p><span class="mastery-badge"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-circle-check"></use></svg>熟悉</span></div>
+              <h3>你与这个词的<br>第三次相遇。</h3>
+              <div class="state-rows">
+                <div class="state-row"><span>复习次数</span><strong>3 次</strong></div>
+                <div class="state-row"><span>上次结果</span><strong>良好</strong></div>
+                <div class="state-row"><span>下次再见</span><strong>12 月 17 日</strong></div>
+                <div class="state-row"><span>稳定度</span><strong>2.3 天</strong></div>
+              </div>
+              <p class="word-status-note">生词本只是收藏夹。收藏、查看或移除，都不会改变这个词的复习计划。</p>
+            </section>
+            <p class="word-aside-note"><strong>正在生词本里</strong>来源：阅读《Socrates and his House》。加入和移除都只影响上面的收藏状态。</p>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+
+    <!-- NOTEBOOK · saved words -->
+    <main id="screen-notebook" class="screen" data-screen="notebook" aria-label="词库">
+      <div class="page-content notebook-page">
+        <header class="page-head notebook-head">
+          <div><p class="kicker">THE COMMONPLACE BOOK</p><h1>把遇见的词，<br>留在页边。</h1><p class="lede">小说里、书页上、偶然一瞥。<br>收藏它们，不催你立刻记住。</p></div>
+          <div class="notebook-tally"><strong>09</strong><span>WORDS KEPT</span></div>
+        </header>
+        <div class="notebook-toolbar">
+          <div class="notebook-tabs" role="tablist" aria-label="按来源筛选生词本">
+            <button class="notebook-tab" data-filter="all" type="button" role="tab" aria-selected="true">全部 <small>9</small></button>
+            <button class="notebook-tab" data-filter="reading" type="button" role="tab" aria-selected="false">阅读 <small>5</small></button>
+            <button class="notebook-tab" data-filter="srs" type="button" role="tab" aria-selected="false">词书 <small>2</small></button>
+            <button class="notebook-tab" data-filter="manual" type="button" role="tab" aria-selected="false">手动 <small>2</small></button>
+          </div>
+          <span class="notebook-order"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg> 最近加入在前</span>
+        </div>
+        <div class="notebook-list" role="tabpanel" aria-label="生词本条目">
+          <div class="notebook-row" data-source="reading">
+            <span class="row-no">01</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">unexamined</span><span class="row-phon">/ˌʌn.ɪɡˈzæm.ɪnd/</span></a></div>
+            <span class="row-gloss">未经审视的</span>
+            <span class="tag tag--blue">阅读</span>
+            <span class="row-added">今天 14:20</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 unexamined"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="reading">
+            <span class="row-no">02</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">lucid</span><span class="row-phon">/ˈluː.sɪd/</span></a></div>
+            <span class="row-gloss">清晰易懂的</span>
+            <span class="tag tag--blue">阅读</span>
+            <span class="row-added">今天 14:02</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 lucid"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="srs">
+            <span class="row-no">03</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">ephemeral</span><span class="row-phon">/ɪˈfem.ər.əl/</span></a></div>
+            <span class="row-gloss">短暂的</span>
+            <span class="tag tag--green">词书</span>
+            <span class="row-added">昨天</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 ephemeral"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="manual">
+            <span class="row-no">04</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">threshold</span><span class="row-phon">/ˈθreʃ.həʊld/</span></a></div>
+            <span class="row-gloss">门槛；临界值</span>
+            <span class="tag tag--gold">手动</span>
+            <span class="row-added">12 月 14 日</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 threshold"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="reading">
+            <span class="row-no">05</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">deliberate</span><span class="row-phon">/dɪˈlɪb.ər.ət/</span></a></div>
+            <span class="row-gloss">深思熟虑的</span>
+            <span class="tag tag--blue">阅读</span>
+            <span class="row-added">12 月 13 日</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 deliberate"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="srs">
+            <span class="row-no">06</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">robust</span><span class="row-phon">/rəʊˈbʌst/</span></a></div>
+            <span class="row-gloss">强健的；稳健的</span>
+            <span class="tag tag--green">词书</span>
+            <span class="row-added">12 月 12 日</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 robust"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="manual">
+            <span class="row-no">07</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">nuance</span><span class="row-phon">/ˈnjuː.ɑːns/</span></a></div>
+            <span class="row-gloss">细微差别</span>
+            <span class="tag tag--gold">手动</span>
+            <span class="row-added">12 月 11 日</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 nuance"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="reading">
+            <span class="row-no">08</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">articulate</span><span class="row-phon">/ɑːˈtɪkjʊ.lət/</span></a></div>
+            <span class="row-gloss">善于表达的</span>
+            <span class="tag tag--blue">阅读</span>
+            <span class="row-added">12 月 10 日</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 articulate"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+          <div class="notebook-row" data-source="reading">
+            <span class="row-no">09</span>
+            <div class="row-word"><a href="?screen=word" data-go="word"><span class="row-lemma">ineffable</span><span class="row-phon">/ɪnˈef.ə.bəl/</span></a></div>
+            <span class="row-gloss">难以言表的</span>
+            <span class="tag tag--blue">阅读</span>
+            <span class="row-added">12 月 9 日</span>
+            <button class="row-remove" type="button" aria-label="从生词本移除 ineffable"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg></button>
+          </div>
+        </div>
+        <div class="notebook-note"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><p><strong>这里只是一个收藏夹。</strong>加入生词本不会改变复习计划，也不会加入次日队列；学习仍从「今天」和词书里的计划开始。</p><a class="btn-link" href="?screen=books" data-go="books">看看我的词书 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div>
+      </div>
+    </main>
+
+
+    <!-- BOOKS · word books -->
+    <main id="screen-books" class="screen" data-screen="books" aria-label="词书">
+      <div class="page-content books-page">
+        <header class="page-head books-head"><div><p class="kicker">WORD BOOKS · STUDY PATHS</p><h1>把词，<br>放回一本书里。</h1><p class="lede">一本一本读，不跳着赶。<br>先选一本适合你的，再决定每天走多远。</p></div></header>
+        <div class="books-toolbar"><div class="filter-chips" role="group" aria-label="词书分类"><button class="filter-chip" type="button" aria-pressed="true">全部</button><button class="filter-chip" type="button" aria-pressed="false">大学英语</button><button class="filter-chip" type="button" aria-pressed="false">考研</button></div><span class="count">示例 · 3 本词书</span></div>
+        <div class="book-grid">
+          <article class="book-card">
+            <div class="book-cover book-cover--forest"><span class="cover-kicker">CET 4 · CORE WORDS</span><span class="cover-glyph" aria-hidden="true">四</span><span class="book-stamp">正在学</span><div class="cover-bottom"><span class="cover-label">四级核心词汇</span><span class="cover-series">RETAIN · 01</span></div></div>
+            <div class="book-body"><p class="book-cat">大学英语四级 · 高频先学</p><h2>四级核心词汇</h2><p class="book-desc">把四级最常遇见的词，放回每天的阅读和复习里。</p><div class="book-progress-label"><span>已学 <b>192</b> / 1603</span><span>12%</span></div><div class="mini-progress" role="progressbar" aria-label="四级核心词汇学习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12"><span style="width:12%"></span></div><button class="btn btn-outline" type="button" disabled>当前词书</button></div>
+          </article>
+          <article class="book-card">
+            <div class="book-cover book-cover--ochre"><span class="cover-kicker">CET 6 · WIDER READING</span><span class="cover-glyph" aria-hidden="true">六</span><div class="cover-bottom"><span class="cover-label">六级核心词汇</span><span class="cover-series">RETAIN · 02</span></div></div>
+            <div class="book-body"><p class="book-cat">大学英语六级 · 阅读拓展</p><h2>六级核心词汇</h2><p class="book-desc">在一篇篇短文里遇到更丰富的表达，慢一点也读得懂。</p><div class="book-progress-label"><span>已学 <b>0</b> / 1842</span><span>0%</span></div><div class="mini-progress" role="progressbar" aria-label="六级核心词汇学习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div><button class="btn btn-outline" type="button">设为当前词书</button></div>
+          </article>
+          <article class="book-card">
+            <div class="book-cover book-cover--blue"><span class="cover-kicker">POSTGRAD · LONG VIEW</span><span class="cover-glyph" aria-hidden="true">考</span><div class="cover-bottom"><span class="cover-label">考研英语词汇</span><span class="cover-series">RETAIN · 03</span></div></div>
+            <div class="book-body"><p class="book-cat">考研英语 · 长线积累</p><h2>考研英语词汇</h2><p class="book-desc">先读长句，再见单词。为更长的文章留足耐心。</p><div class="book-progress-label"><span>已学 <b>0</b> / 2210</span><span>0%</span></div><div class="mini-progress" role="progressbar" aria-label="考研英语词汇学习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div><button class="btn btn-outline" type="button">设为当前词书</button></div>
+          </article>
+        </div>
+        <p class="books-footnote">本页是界面设计示例，仅展示 3 本词书和一组演示进度；线上词书数量、名称、进度与是否可切换，以当前接口返回为准。切换词书不会删除已有的学习记录。</p>
+      </div>
+    </main>
+
+
+    <!-- PROGRESS · learning curve -->
+    <main id="screen-progress" class="screen" data-screen="progress" aria-label="学习进度">
+      <div class="page-content progress-page">
+        <header class="page-head"><div><p class="kicker">YOUR PACE · NOT A RACE</p><h1>读过的，<br>都算数。</h1><p class="lede">不用和别人比。<br>看看这些天，你把注意力放在了哪里。</p></div><div class="page-head-side"><span class="tag tag--outline">示例数据 · 30 天视图</span></div></header>
+        <div class="stat-strip">
+          <div class="stat-cell"><div class="stat-label"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg>今日新学</div><div class="stat-value">08<small>词</small></div><p class="stat-note">每日目标 <b>20 词</b></p></div>
+          <div class="stat-cell"><div class="stat-label"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>今日复习</div><div class="stat-value">16<small>词</small></div><p class="stat-note">今日计划 <b>30 词</b></p></div>
+          <div class="stat-cell"><div class="stat-label"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"></use></svg>正确率</div><div class="stat-value">87.5<small>%</small></div><p class="stat-note">最近一次有效重评</p></div>
+          <div class="stat-cell"><div class="stat-label"><svg class="icon" aria-hidden="true"><use href="#i-flame"></use></svg>连续学习</div><div class="stat-value">04<small>天</small></div><p class="stat-note">最长 <b>7 天</b> · 今天已学习</p></div>
+        </div>
+        <div class="progress-grid">
+          <section class="panel activity-panel" aria-labelledby="activity-title">
+            <div class="panel-head"><div><h2 id="activity-title">每天的一点点</h2><p>新学和复习的节奏，一眼看见。</p></div><div class="range-switch" role="group" aria-label="时间范围"><button type="button" aria-pressed="false">7 天</button><button type="button" aria-pressed="true">30 天</button><button type="button" aria-pressed="false">90 天</button></div></div>
+            <div class="chart-frame">
+              <div class="chart-y" aria-hidden="true"><span>24</span><span>16</span><span>8</span><span>0</span></div>
+              <div class="chart-main">
+                <div class="chart-grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <div class="activity-days" role="group" aria-label="过去 30 天每日新学与复习数量">
+              <div class="activity-day" role="img" aria-label="11月17日：新学 4 词，复习 8 词"><i class="bar-new" style="height:32.0px"></i><i class="bar-review" style="height:64.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月18日：新学 6 词，复习 10 词"><i class="bar-new" style="height:48.0px"></i><i class="bar-review" style="height:80.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月19日：新学 0 词，复习 0 词"><i class="bar-new" style="height:0.0px"></i><i class="bar-review" style="height:0.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月20日：新学 5 词，复习 12 词"><i class="bar-new" style="height:40.0px"></i><i class="bar-review" style="height:96.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月21日：新学 10 词，复习 4 词"><i class="bar-new" style="height:80.0px"></i><i class="bar-review" style="height:32.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月22日：新学 3 词，复习 9 词"><i class="bar-new" style="height:24.0px"></i><i class="bar-review" style="height:72.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月23日：新学 0 词，复习 0 词"><i class="bar-new" style="height:0.0px"></i><i class="bar-review" style="height:0.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月24日：新学 8 词，复习 14 词"><i class="bar-new" style="height:64.0px"></i><i class="bar-review" style="height:112.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月25日：新学 6 词，复习 8 词"><i class="bar-new" style="height:48.0px"></i><i class="bar-review" style="height:64.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月26日：新学 0 词，复习 4 词"><i class="bar-new" style="height:0.0px"></i><i class="bar-review" style="height:32.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月27日：新学 12 词，复习 10 词"><i class="bar-new" style="height:96.0px"></i><i class="bar-review" style="height:80.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月28日：新学 10 词，复习 15 词"><i class="bar-new" style="height:80.0px"></i><i class="bar-review" style="height:120.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月29日：新学 5 词，复习 9 词"><i class="bar-new" style="height:40.0px"></i><i class="bar-review" style="height:72.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="11月30日：新学 7 词，复习 4 词"><i class="bar-new" style="height:56.0px"></i><i class="bar-review" style="height:32.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月1日：新学 0 词，复习 0 词"><i class="bar-new" style="height:0.0px"></i><i class="bar-review" style="height:0.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月2日：新学 4 词，复习 12 词"><i class="bar-new" style="height:32.0px"></i><i class="bar-review" style="height:96.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月3日：新学 8 词，复习 10 词"><i class="bar-new" style="height:64.0px"></i><i class="bar-review" style="height:80.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月4日：新学 10 词，复习 7 词"><i class="bar-new" style="height:80.0px"></i><i class="bar-review" style="height:56.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月5日：新学 0 词，复习 0 词"><i class="bar-new" style="height:0.0px"></i><i class="bar-review" style="height:0.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月6日：新学 5 词，复习 11 词"><i class="bar-new" style="height:40.0px"></i><i class="bar-review" style="height:88.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月7日：新学 8 词，复习 14 词"><i class="bar-new" style="height:64.0px"></i><i class="bar-review" style="height:112.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月8日：新学 12 词，复习 8 词"><i class="bar-new" style="height:96.0px"></i><i class="bar-review" style="height:64.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月9日：新学 4 词，复习 10 词"><i class="bar-new" style="height:32.0px"></i><i class="bar-review" style="height:80.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月10日：新学 0 词，复习 0 词"><i class="bar-new" style="height:0.0px"></i><i class="bar-review" style="height:0.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月11日：新学 7 词，复习 13 词"><i class="bar-new" style="height:56.0px"></i><i class="bar-review" style="height:104.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月12日：新学 10 词，复习 11 词"><i class="bar-new" style="height:80.0px"></i><i class="bar-review" style="height:88.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月13日：新学 6 词，复习 9 词"><i class="bar-new" style="height:48.0px"></i><i class="bar-review" style="height:72.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月14日：新学 12 词，复习 16 词"><i class="bar-new" style="height:96.0px"></i><i class="bar-review" style="height:128.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月15日：新学 8 词，复习 12 词"><i class="bar-new" style="height:64.0px"></i><i class="bar-review" style="height:96.0px"></i></div>
+              <div class="activity-day" role="img" aria-label="12月16日：新学 8 词，复习 16 词"><i class="bar-new" style="height:64.0px"></i><i class="bar-review" style="height:128.0px"></i></div>
+                </div>
+                <div class="chart-x" aria-hidden="true"><span>11.17</span><span>11.28</span><span>12.07</span><span>12.16</span></div>
+              </div>
+            </div>
+            <div class="chart-legend"><span class="legend-key"><i aria-hidden="true"></i>新学</span><span class="legend-key legend-key--review"><i aria-hidden="true"></i>复习</span><span class="chart-footnote">柱高相加为当天总词数 · 示例曲线</span></div>
+          </section>
+          <aside class="panel mastery-panel" aria-labelledby="mastery-title">
+            <h2 id="mastery-title">掌握度分布</h2><p>120 个记过的词，现在在哪里</p>
+            <div class="mastery-total"><strong>120</strong><span>个词</span></div>
+            <div class="mastery-bar" role="img" aria-label="掌握度分布：学习中 70，熟悉 28，已掌握 7，未知 15"><i class="m-learning" style="width:58.3%"></i><i class="m-familiar" style="width:23.3%"></i><i class="m-mastered" style="width:5.8%"></i><i class="m-unknown" style="width:12.5%"></i></div>
+            <div class="mastery-list">
+              <div class="mastery-row"><span class="mark m-learning" aria-hidden="true"></span><span class="mname">学习中</span><span class="mcount">70</span><span class="mpct">58.3%</span></div>
+              <div class="mastery-row"><span class="mark m-familiar" aria-hidden="true"></span><span class="mname">熟悉</span><span class="mcount">28</span><span class="mpct">23.3%</span></div>
+              <div class="mastery-row"><span class="mark m-mastered" aria-hidden="true"></span><span class="mname">已掌握</span><span class="mcount">7</span><span class="mpct">5.8%</span></div>
+              <div class="mastery-row"><span class="mark m-unknown" aria-hidden="true"></span><span class="mname">未知</span><span class="mcount">15</span><span class="mpct">12.5%</span></div>
+            </div>
+            <p class="panel-kicker">MASTERY · EXAMPLE SNAPSHOT</p>
+          </aside>
+        </div>
+        <p class="progress-footnote"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg><span>本页数字与曲线用于版式演示，不是你的真实学习记录。接入后以统计接口返回为准；“今天”的边界跟随你的时区。</span></p>
+      </div>
+    </main>
+
+
+    <!-- SETTINGS -->
+    <main id="screen-settings" class="screen" data-screen="settings" aria-label="设置">
+      <div class="page-content settings-page">
+        <header class="page-head"><div><p class="kicker">SETTINGS · A QUIETER ROUTINE</p><h1>按你的节奏，<br>慢慢来。</h1><p class="lede">学习计划不是一张考卷。<br>把这些数字调成你明天也愿意回来的样子。</p></div><div class="page-head-side"><span class="tag tag--outline">设置 · 示例账号</span></div></header>
+        <div class="settings-layout">
+          <div class="settings-column">
+            <section class="settings-card" aria-labelledby="settings-daily-title">
+              <header class="settings-card-head"><span class="settings-num" aria-hidden="true">01</span><div><h2 id="settings-daily-title">每天的节奏</h2><p>每天认识多少新词，以及学习时要不要多一点提醒。</p></div></header>
+              <div class="setting-row new-words-row">
+                <div class="new-words-head"><div><span class="setting-name">每日新词数量</span><p class="setting-desc">从当前词书里按词频抽取。范围 5–50，步进 5。</p></div><div class="new-words-value"><output id="newWordsValue" for="dailyNewWords">20</output><small>词 / 天</small></div></div>
+                <input class="range" id="dailyNewWords" type="range" min="5" max="50" step="5" value="20" aria-label="每日新词数量">
+                <div class="range-scale" aria-hidden="true"><span>5</span><span>20</span><span>35</span><span>50</span></div>
+                <div class="quick-presets" role="group" aria-label="每日新词数量快捷选项"><button type="button" data-range-value="10">10 词</button><button type="button" data-range-value="20" aria-pressed="true">20 词</button><button type="button" data-range-value="30">30 词</button><button type="button" data-range-value="50">50 词</button></div>
+              </div>
+              <div class="setting-row"><div class="toggle-copy"><span class="setting-name">生词本自动弹窗</span><p class="setting-desc">阅读时选中生词，顺手问你要不要留在页边。</p></div><button class="switch" type="button" role="switch" aria-checked="true" aria-label="生词本自动弹窗"></button></div>
+              <div class="setting-row"><div class="toggle-copy"><span class="setting-name">学习提示</span><p class="setting-desc">在复习时提供轻提示。它会影响这次评级的实际结果，不等于替你作答。</p></div><button class="switch" type="button" role="switch" aria-checked="true" aria-label="学习提示"></button></div>
+            </section>
+
+            <section class="settings-card" aria-labelledby="settings-model-title">
+              <header class="settings-card-head"><span class="settings-num" aria-hidden="true">02</span><div><h2 id="settings-model-title">记忆模型</h2><p>复习间隔由学习模型给出。现在先用一套人人都适用的参数。</p></div></header>
+              <div class="model-readonly"><div><span class="settings-sub-label">当前模型</span><strong>通用模型</strong><small>universal · 当前正在使用</small></div><span class="tag tag--green">使用中</span></div>
+              <div class="model-readonly"><div><span class="settings-sub-label">个人训练</span><strong>还没有开始训练</strong><small>training · not_started</small></div><span class="tag tag--outline">暂未开放</span></div>
+              <p class="settings-fineprint">这一栏目前只展示模型状态，暂时不能在这里切换或开始训练。接口当前只会返回通用模型与未开始训练的状态；等待后续版本上线。</p>
+            </section>
+
+            <section class="settings-card" aria-labelledby="settings-account-title">
+              <header class="settings-card-head"><span class="settings-num" aria-hidden="true">03</span><div><h2 id="settings-account-title">账户与安全</h2><p>你的账号和本机登录状态。</p></div></header>
+              <div class="account-row"><div class="account-email">lin.mo@retain.me<small>登录邮箱 · 示例账号</small></div><div class="account-links"><button class="account-link" type="button">修改密码</button><button class="account-link" type="button">退出当前设备</button><button class="account-link account-link--danger" type="button">退出所有设备</button></div></div>
+            </section>
+          </div>
+
+          <aside class="settings-aside" aria-label="设置侧栏">
+            <section class="current-book-box"><p class="kicker">CURRENT BOOK</p><span class="book-glyph">四级核心词汇</span><p>已学 192 / 1603 词 · 12%</p><div class="mini-progress" aria-hidden="true"><span style="width:12%"></span></div><button class="btn-link" type="button" data-go="books">管理我的词书 <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></section>
+            <section class="save-box" aria-label="保存设置"><div class="save-state" id="saveState"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"></use></svg><span>设置已保存</span></div><button class="btn btn-primary" id="saveSettings" type="button" disabled>保存设置</button><p class="save-hint" id="saveHint">只有改动过设置后按钮才会亮起。保存时只提交你动过的字段，不会重新发送整张表单。</p></section>
+            <p class="settings-fineprint">这里的数字和账号用于版式演示。实际读写时，设置读取成功以接口返回为准，更新时间暂不展示给用户。</p>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+  </div><!-- /main-page -->
+
+  <nav class="mobile-bar" aria-label="移动端主导航">
+    <button type="button" data-go="today" data-nav="today" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg>今天</button>
+    <button type="button" data-go="read" data-nav="read"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg>阅读</button>
+    <button type="button" data-go="notebook" data-nav="library"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>词库</button>
+    <button type="button" data-go="progress" data-nav="progress"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>进度</button>
+    <button type="button" data-go="settings" data-nav="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>设置</button>
+  </nav>
+</div><!-- /app-shell -->
+
+<!-- ============================================================
+     STUDY · review (outside shell: a quiet, single task)
+     ============================================================ -->
+<main id="screen-review" class="screen" data-screen="review" aria-label="复习">
+  <div class="study-wrap">
+    <div class="study-top">
+      <a class="back-link" href="?screen=today" data-go="today"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>回到今天</a>
+      <span class="study-progress-text"><b>01</b> / 10</span>
+      <button class="btn-text" type="button" data-go="today">稍后再学</button>
+    </div>
+    <div class="study-progress-track" aria-label="复习进度 1 / 10"><span style="width:10%"></span></div>
+    <article class="study-card" aria-label="复习词卡">
+      <header class="study-meta"><p class="kicker">REVIEW · 复习</p><span class="study-meta-note">到期复习 · 第 1 / 10 个</span></header>
+      <div class="study-body">
+        <div class="study-word-copy">
+          <h1>ephemeral</h1>
+          <div class="study-phon"><span class="pos">adj.</span><span>/ɪˈfem.ər.əl/</span><button class="audio-btn" type="button" aria-label="播放 ephemeral 发音"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg></button></div>
+          <p class="study-prompt">先在心里想一想，它是什么意思。<br>想不起来也没关系，诚实比记忆重要。<br><kbd>Space</kbd> 可以先看释义。</p>
+        </div>
+        <div class="study-answer">
+          <div class="answer-overline"><span>MEANING</span><span>释义</span></div>
+          <p class="study-gloss"><span class="pos">adj.</span>短暂的；转瞬即逝的</p>
+          <div class="study-example">
+            <p>The morning mist was <mark>ephemeral</mark>, gone before the kettle sang.</p>
+            <small>晨雾转瞬即逝，水壶还没响就散了。</small>
+          </div>
+          <p class="reveal-hint" style="margin-top:13px">刚才没有想到？看懂了，也算一种重逢。</p>
+        </div>
+      </div>
+      <div class="rating-zone">
+        <div class="rating-head"><h2>这一次，还记得多少？</h2><span>按第一反应选择 · 提交后不可撤销</span></div>
+        <div class="rating-grid">
+          <button class="rating rating--again" type="button"><strong>忘记</strong><small>几乎想不起来</small><kbd>1</kbd></button>
+          <button class="rating rating--hard" type="button"><strong>困难</strong><small>想起来很费力</small><kbd>2</kbd></button>
+          <button class="rating rating--good" type="button"><strong>良好</strong><small>像刚见过一样</small><kbd>3</kbd></button>
+          <button class="rating rating--easy" type="button"><strong>简单</strong><small>脱口而出</small><kbd>4</kbd></button>
+        </div>
+        <p class="rating-fineprint"><strong>提交后会显示下一次见面的时间。</strong> 如果模型暂时不可用，会提示本次已记录、间隔尚未计算；这不等于评分失败。</p>
+      </div>
+    </article>
+    <p class="study-footnote">四个评分对应真实的感受：忘记、困难、良好、简单。若这次使用了学习提示，系统会在提交后说明实际采用的评级。</p>
+  </div>
+</main>
+
+<!-- ============================================================
+     STUDY · new word
+     ============================================================ -->
+<main id="screen-new" class="screen" data-screen="new" aria-label="新词">
+  <div class="study-wrap">
+    <div class="study-top">
+      <a class="back-link" href="?screen=today" data-go="today"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>回到今天</a>
+      <span class="study-progress-text"><b>01</b> / 20</span>
+      <button class="btn-text" type="button" data-go="today">稍后再学</button>
+    </div>
+    <div class="study-progress-track" aria-label="新词进度 1 / 20"><span style="width:5%"></span></div>
+    <article class="study-card study-card--new" aria-label="新词卡">
+      <header class="study-meta"><p class="kicker">NEW WORD · 新词</p><span class="study-meta-note">四级核心词汇 · 词频 2</span></header>
+      <div class="study-body">
+        <div class="study-word-copy">
+          <h1>lucid</h1>
+          <div class="study-phon"><span class="pos">adj.</span><span>/ˈluː.sɪd/</span><button class="audio-btn" type="button" aria-label="播放 lucid 发音"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg></button></div>
+          <p class="study-prompt">先猜一猜它的意思。<br>不认识很正常，这本来就是第一次见面。<br><kbd>Space</kbd> 可以先看释义。</p>
+        </div>
+        <div class="study-answer">
+          <div class="answer-overline"><span>MEANING</span><span>释义</span></div>
+          <p class="study-gloss"><span class="pos">adj.</span>清晰的；易懂的；浅显的</p>
+          <div class="study-example">
+            <p>Her explanation was <mark>lucid</mark> and exact.</p>
+            <small>她的解释清晰而准确。</small>
+          </div>
+          <p class="reveal-hint" style="margin-top:13px">记住这个词根：<strong>luc</strong> — 光。看清了，就懂了。</p>
+        </div>
+      </div>
+      <div class="rating-zone">
+        <div class="rating-head"><h2>这个词，你认识吗？</h2><span>按第一反应选择 · 不看提示时更真实</span></div>
+        <div class="self-grid">
+          <button class="self-eval self-eval--unknown" type="button"><strong>不认识</strong><small>第一次见，记不得</small><kbd>1</kbd></button>
+          <button class="self-eval self-eval--vague" type="button"><strong>有点印象</strong><small>见过，但说不准</small><kbd>2</kbd></button>
+          <button class="self-eval self-eval--known" type="button"><strong>认识</strong><small>知道意思和用法</small><kbd>3</kbd></button>
+        </div>
+        <p class="rating-fineprint"><strong>这是第一次评估，不计入复习。</strong> 「不认识」会安排更早再见；「认识」会走得更快。提交后才会显示具体间隔。</p>
+      </div>
+    </article>
+    <p class="study-footnote">20 个新词来自今天按词频抽取的计划；中途退出不会丢掉已经提交的词。这里只做自评，不替你决定记住与否。</p>
+  </div>
+</main>
+
+
+    <!-- READER · canvas + margin notes -->
+    <main id="screen-reader" class="screen reader-screen" data-screen="reader" aria-label="阅读器">
+      <header class="reader-top">
+        <div class="reader-top-left">
+          <a class="reader-return" href="?screen=read" data-go="read"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow-left"></use></svg> 书架</a>
+          <span class="reader-top-rule" aria-hidden="true"></span>
+          <span class="reader-doc-title">Socrates and his House</span>
+        </div>
+        <div class="reader-top-right">
+          <span class="sync-state"><svg class="icon" aria-hidden="true"><use href="#i-circle-check"></use></svg> 已保存 · 14:20</span>
+          <button class="reader-btn" type="button" aria-label="阅读设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>阅读设置</span></button>
+          <button class="reader-btn" type="button">批注 <span class="count">3</span></button>
+          <button class="reader-btn reader-btn--text" type="button" data-go="word">词条</button>
+        </div>
+      </header>
+      <div class="reader-workspace">
+        <aside class="canvas-toolbar" aria-label="页边批注工具">
+          <button class="tool-button is-active" type="button" aria-label="选择" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-cursor"></use></svg></button>
+          <span class="tool-rule" aria-hidden="true"></span>
+          <button class="tool-button" type="button" aria-label="荧光笔" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-highlighter"></use></svg></button>
+          <button class="tool-button" type="button" aria-label="下划线" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-underline"></use></svg></button>
+          <button class="tool-button" type="button" aria-label="圈画" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-circle"></use></svg></button>
+          <button class="tool-button" type="button" aria-label="笔记" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg></button>
+          <button class="tool-button" type="button" aria-label="连接线" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-connector"></use></svg></button>
+          <button class="tool-button" type="button" aria-label="画笔" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pen"></use></svg></button>
+          <span class="tool-rule" aria-hidden="true"></span>
+          <button class="tool-button tool-button--color" type="button" aria-label="批注颜色：黄色"><span class="tool-swatch" aria-hidden="true"></span></button>
+          <span class="tool-rule" aria-hidden="true"></span>
+          <button class="tool-button" type="button" aria-label="撤销" disabled><svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg></button>
+          <button class="tool-button" type="button" aria-label="重做" disabled><svg class="icon" aria-hidden="true"><use href="#i-redo"></use></svg></button>
+        </aside>
+
+        <div class="reader-stage">
+          <article class="reader-paper" aria-labelledby="paper-title">
+            <span class="paper-folio" aria-hidden="true">RTW · 037</span>
+            <div class="paper-meta"><span>ESSAY</span><span class="little-rule" aria-hidden="true"></span><span>阅读时长 · 约 1 分钟</span></div>
+            <h1 id="paper-title">Socrates and his House</h1>
+            <p class="paper-deck">What a wandering philosopher can teach us about the room we live in.</p>
+            <div class="paper-byline"><span>文 / The Reading Room</span><span class="dot" aria-hidden="true"></span><span>适合你 · 8 个新词 · 新词率 6.1%</span></div>
+            <div class="paper-body">
+              <p>A visitor once came to Athens and asked where Socrates lived. He expected a large house at the end of a quiet street. Instead he found the philosopher standing in the market, turning over an <span class="ann-yellow">unexamined</span> idea as a child turns over a stone.</p>
+              <p>“And have you learned,” Socrates asked, “<span class="ann-circled">what is enough?</span>” The visitor stopped. He had walked through many rooms, but he had never stayed long enough to ask why. A house, even a small one, could open a door to that question.</p>
+              <p>Together they walked to the edge of the city. Socrates pointed to a small home with a shaded courtyard and a narrow porch. It was not a palace. The visitor waited for a lesson about property, but none came. They sat in silence while the afternoon moved across the walls.</p>
+              <p>“A house does not make a life larger,” Socrates said at last. “It only gives your attention a place to rest.” The visitor carried the words home like a lamp. <span class="ann-underline">He began to leave a margin for thought</span><span class="note-pin" aria-label="笔记 1">1</span> in every crowded day.</p>
+            </div>
+          </article>
+
+          <aside class="lookup-popover" aria-label="查词卡片">
+            <div class="lookup-top">
+              <div>
+                <div class="lookup-word">unexamined</div>
+                <div class="lookup-phon">/ˌʌn.ɪɡˈzæm.ɪnd/ · adj.</div>
+              </div>
+              <button class="icon-btn" type="button" aria-label="关闭查词"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
+            </div>
+            <div class="lookup-gloss"><span class="pos">adj.</span>未经审视的；未加检查的</div>
+            <div class="lookup-actions"><button class="btn btn-primary" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg> 加入生词本</button><button class="btn btn-text" type="button" data-go="word">看词条 →</button></div>
+            <p class="lookup-note">生词本只收藏，不会改变复习计划。</p>
+          </aside>
+        </div>
+
+        <aside class="reader-notes-pane" aria-label="页边批注">
+          <div class="notes-head">
+            <div><p class="kicker">IN THE MARGINS</p><h2 class="notes-title">页边 <span>03</span></h2></div>
+            <button class="notes-add" type="button" aria-label="添加页边笔记"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+          </div>
+          <article class="note-card is-selected">
+            <div class="note-card-top"><span class="note-kind"><i aria-hidden="true"></i>荧光笔</span><span>高亮</span></div>
+            <p class="note-quote">“turning over an unexamined idea”</p>
+            <p class="note-text">不是检查一个观点，而是让它在我们手里翻个面。读文章时，也要先问自己：我真正看见了什么？</p>
+          </article>
+          <article class="note-card note-card--green">
+            <div class="note-card-top"><span class="note-kind"><i aria-hidden="true"></i>下划线</span><span>下划线</span></div>
+            <p class="note-quote">“He began to leave a margin for thought in every crowded day.”</p>
+            <p class="note-text">页边不是一个空白，而是给注意力留出的位置。</p>
+          </article>
+          <article class="note-card note-card--blue">
+            <div class="note-card-top"><span class="note-kind"><i aria-hidden="true"></i>笔记</span><span>批注</span></div>
+            <p class="note-quote">“what is enough?”</p>
+            <p class="note-text">今天少做一件不必做的事，会多出哪一块时间？</p>
+          </article>
+          <p class="notes-foot"><strong>只属于你的页边</strong>批注保存在这篇文章的画布上。先选文字，再选工具；拖动可以圈出整句。</p>
+        </aside>
+      </div>
+    </main>
+
+
+<nav class="preview-bar" aria-label="设计原型画面切换">
+  <span>Preview · v0.1</span>
+  <button type="button" data-go="auth">登录</button>
+  <button type="button" data-go="today">今天</button>
+  <button type="button" data-go="review">复习</button>
+  <button type="button" data-go="new">新词</button>
+  <button type="button" data-go="read">阅读</button>
+  <button type="button" data-go="reader">阅读器</button>
+  <button type="button" data-go="word">词条</button>
+  <button type="button" data-go="notebook">词库</button>
+  <button type="button" data-go="books">词书</button>
+  <button type="button" data-go="progress">进度</button>
+  <button type="button" data-go="settings">设置</button>
+</nav>
+<script src="./preview.js"></script>
+</body>
+</html>
