@@ -16,6 +16,7 @@
 - **账户**：@@POST /auth/login@@、@@POST /auth/register@@（邮箱、8–128 密码、可选昵称）、@@POST /auth/refresh@@、@@GET /auth/me@@；「记住我」把会话放 localStorage，否则放 sessionStorage；401 时自动刷新一次，失败回登录页。打开 Reader 时把 access token 和用户摘要写入 sessionStorage 的 @@retain_reader.access_token@@ / @@retain_reader.user@@；Reader 的登录态也可反向供本应用采用。
 - **今天**：@@GET /srs/today@@ 只读查看计划，不会因为打开页面就建计划；同时读取设置、streak、@@/stats/today@@、当前词书和一篇推荐。没有计划时按 @@daily_remember_limit@@ 显示今日名额。
 - **学习**：从今日进入 @@POST /srs/study/enter@@，按 @@current_head@@（响应字段 @@word_id@@，提交时作为 @@word_uid@@）走 学习 → 第一次回忆 → 到期复习。学习卡调用 @@learn-complete@@；第一次回忆仅 @@again / hard / good@@，复习有四档。每次写操作带 canonical UUID 的 @@operation_id@@；409 / 10002 重新进入最新队列，503 / 90002 或断网时保留同一操作编号供重试。结果、下次复习日期、完成页和 remembered 进度来自服务端响应。
+- **新词四选一（2026-12-18）**：仅 @@learn@@ 阶段、取到词条后，用 @@GET /words/search?q=…@@ 的同场词条生成三个不重复的中文释义干扰项，与 @@senses[0].zh@@ 组成 A–D 选项（答案位置按词确定，刷新不变）。作答前不显示词性、释义或例句；点选后锁定，标出正确/所选，给出反馈并展示释义和例句，再点「学完了，开始回忆」调用 @@learn-complete@@ 进入第一次回忆。四选一只帮助认识新词，不计分，不改变 @@grade@@ 契约。候选不足或搜索失败时退回原来的读词卡。@@first_recall@@ 仍只有三档自评、@@review@@ 仍只有四档自评，两者均不显示选择题。
 - **阅读列表**：@@GET /read/articles@@ 分页、排序（推荐 / 最新）与难度筛选，主内容来自服务端；每篇进入 Reader。
 - **词条与生词本**：@@GET /words/{id}@@ 的真实释义、例句、词形、关系与 @@GET /srs/state/{id}@@ 掌握状态；@@/srs/notebook@@ 分页按来源筛选，词条页可加入或移出生词本（@@source: manual@@）。移除前会确认，不再有本地「5 秒撤销」。
 - **词书**：@@GET /srs/books@@、@@POST /srs/books/{id}/join@@。切换当前词书前用对话框确认；已有词与今天已生成的学习计划保留。

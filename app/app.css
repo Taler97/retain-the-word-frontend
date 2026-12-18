@@ -18,6 +18,38 @@ button.text-link, .auth-register-button { padding: 0; border: 0; background: non
 .selection-status { flex: 1 1 190px; font-size: 12px; line-height: 1.6; color: var(--ink-3); }
 .study-submit { flex: none; min-width: 148px; }
 
+/* Learn-stage gloss quiz: one choice reveals the meaning and example. */
+.study-quiz-options { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.study-quiz-option { display: flex; align-items: flex-start; gap: 11px; width: 100%; min-height: 46px; padding: 11px 12px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--sheet); color: var(--ink); text-align: left; transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.study-quiz-option:hover:not(:disabled) { border-color: var(--accent-line); background: var(--accent-soft); }
+.study-quiz-option:hover:not(:disabled) .study-quiz-letter { border-color: var(--accent); color: var(--accent-strong); }
+.study-quiz-letter { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border: 1px solid var(--rule-strong); border-radius: 50%; background: var(--paper); font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--ink-3); transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.study-quiz-gloss { flex: 1 1 auto; min-width: 0; padding-top: 1px; font-family: var(--font-display); font-size: 18px; line-height: 1.45; overflow-wrap: anywhere; }
+.study-quiz-note { margin-top: 10px; font-size: 11px; line-height: 1.7; color: var(--ink-3); }
+.study-quiz-loading { display: flex; align-items: center; gap: 10px; min-height: 180px; font-size: 12.5px; color: var(--ink-3); }
+.study-quiz-loading .loading-dot { flex: none; width: 18px; height: 18px; }
+
+.study-quiz-options--review { gap: 6px; margin-top: 12px; }
+.study-quiz-options--review .study-quiz-option { align-items: center; min-height: 0; padding: 8px 11px; cursor: default; }
+.study-quiz-options--review .study-quiz-option:disabled { opacity: 1; }
+.study-quiz-options--review .study-quiz-letter { width: 22px; height: 22px; margin-top: 0; }
+.study-quiz-options--review .study-quiz-gloss { padding-top: 0; font-family: var(--font-ui); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.study-quiz-option.is-correct { border-color: var(--accent-line); background: rgba(47, 97, 75, 0.07); }
+.study-quiz-option.is-correct .study-quiz-gloss { color: var(--ink); }
+.study-quiz-option.is-correct .study-quiz-letter { border-color: var(--success); background: var(--success); color: #fff; }
+.study-quiz-option.is-chosen:not(.is-correct) { border-color: #e2c4bd; background: #fbefec; }
+.study-quiz-option.is-chosen:not(.is-correct) .study-quiz-letter { border-color: var(--danger); background: var(--danger); color: #fff; }
+.study-quiz-option.is-chosen.is-correct { box-shadow: inset 0 0 0 1px var(--success); }
+.study-quiz-mark { flex: none; margin-left: auto; padding-left: 8px; font-size: 10.5px; font-weight: 500; line-height: 1.4; letter-spacing: 0.01em; text-align: right; white-space: nowrap; color: var(--ink-3); }
+.study-quiz-mark:empty { display: none; }
+.study-quiz-option.is-correct .study-quiz-mark { color: var(--success); }
+.study-quiz-option.is-chosen:not(.is-correct) .study-quiz-mark { color: var(--danger); }
+.study-quiz-feedback { margin-top: 12px; padding: 9px 11px; border-left: 2px solid var(--rule-strong); border-radius: 0 var(--r-sm) var(--r-sm) 0; background: var(--paper); font-size: 12px; line-height: 1.7; color: var(--ink-2); }
+.study-quiz-feedback.is-correct { border-left-color: var(--success); background: rgba(47, 97, 75, 0.07); color: var(--success); }
+.study-quiz-feedback.is-wrong { border-left-color: var(--danger); background: #fbefec; color: var(--danger); }
+.study-quiz-feedback:focus { outline: none; }
+.study-quiz-feedback + .study-answer-reveal { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); }
+
 .study-result, .study-complete { background: var(--sheet); border: 1px solid var(--rule); border-top: 2px solid var(--accent); border-radius: 20px; box-shadow: var(--shadow-sm); padding: 30px 36px 30px; }
 .study-result:focus, .study-complete:focus { outline: none; }
 .result-eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--accent-strong); }

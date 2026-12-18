@@ -489,6 +489,8 @@ function onGlobalClick(event) {
   if (retry) { event.preventDefault(); handleRoute(); return; }
   const studyAction = target.closest('[data-study-action]');
   if (studyAction) { event.preventDefault(); handleStudyAction(studyAction.dataset.studyAction); return; }
+  const quizOption = target.closest('[data-study-quiz-option]');
+  if (quizOption) { event.preventDefault(); selectStudyQuizOption(Number(quizOption.dataset.studyQuizOption)); return; }
   const ratingButton = target.closest('.rating[data-rating]');
   if (ratingButton) { event.preventDefault(); selectStudyRating(ratingButton.dataset.rating); return; }
   const create = target.closest('#createAccount');
@@ -1741,7 +1743,11 @@ const STUDY_STAGE_COPY = {
     aria: '新词学习卡',
     prompt: '先读一遍词义和例句。<br>接下来，去第一次回忆。',
     answerHint: '读完后，点击下方按钮进入第一次回忆。',
-    footnote: '学习阶段只做认识，不计入复习评分。完成后会马上进入第一次回忆。'
+    footnote: '学习阶段只做认识，不计入复习评分。完成后会马上进入第一次回忆。',
+    quizPrompt: '这个词是什么意思？<br>读一遍单词，从四个中文释义里选一个。',
+    quizAnsweredPrompt: '再看一遍释义和例句，把答案和这个词连起来。',
+    quizAnswerHint: '读完释义和例句，再点击下方按钮进入第一次回忆。',
+    quizFootnote: '四选一只帮助认识新词，不计分。核对答案后，会马上进入第一次回忆。'
   },
   review: {
     kind: 'REVIEW · 到期复习',
@@ -1788,6 +1794,110 @@ function studyFirstExample(detail) {
   }
   return null;
 }
+function studyGlossText(value) {
+  return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+}
+function studyGlossKey(value) {
+  return studyGlossText(value).toLowerCase().replace(/[\s，,。.；;、/|（）()\[\]【】—–-]/g, '');
+}
+function studyQuizSeed(value) {
+  var hash = 2166136261;
+  var text = String(value || '');
+  for (var i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+function studyQuizShuffle(items, seed) {
+  var out = items.slice();
+  var state = (seed >>> 0) || 1;
+  for (var i = out.length - 1; i > 0; i--) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    var j = state % (i + 1);
+    var item = out[i]; out[i] = out[j]; out[j] = item;
+  }
+  return out;
+}
+async function studyGlossQuiz(detail) {
+  var senses = detail && Array.isArray(detail.senses) ? detail.senses : [];
+  var sense = senses[0] || null;
+  var correct = sense ? studyGlossText(sense.zh) : '';
+  if (!correct || correct.length > 80) return null;
+  var lemma = String(detail.lemma || '').trim().toLowerCase();
+  var letters = lemma.match(/^[a-z]+/);
+  if (!letters) return null;
+  var ownWordId = String(detail.word_id || '');
+  var ownKeys = {};
+  ownKeys[studyGlossKey(correct)] = true;
+  senses.forEach(function (item) { var key = studyGlossKey(item && item.zh); if (key) ownKeys[key] = true; });
+  var ownKeyList = Object.keys(ownKeys).filter(function (key) { return key.length >= 2; });
+  var prefixes = [];
+  function addPrefix(value) { if (value && prefixes.indexOf(value) < 0) prefixes.push(value); }
+  addPrefix(letters[0].slice(0, 2));
+  addPrefix(letters[0].slice(0, 1));
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(addPrefix);
+  var candidates = [];
+  var seenIds = {}; if (ownWordId) seenIds[ownWordId] = true;
+  var seenGloss = {};
+  for (var p = 0; p < prefixes.length && candidates.length < 24; p++) {
+    var data;
+    try {
+      data = await api('/words/search?q=' + encodeURIComponent(prefixes[p]) + '&page=1&page_size=100');
+    } catch (err) {
+      if (err && err.authLost) throw err;
+      break;
+    }
+    var items = data && Array.isArray(data.items) ? data.items : [];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i] || {};
+      var id = String(item.word_id || '');
+      var otherLemma = String(item.lemma || '').trim().toLowerCase();
+      var gloss = studyGlossText(item.gloss_zh);
+      var key = studyGlossKey(gloss);
+      if (!gloss || gloss.length > 60 || !key || ownKeys[key] || seenGloss[key]) continue;
+      if ((id && seenIds[id]) || otherLemma === lemma) continue;
+      var ambiguous = ownKeyList.some(function (own) { return key.indexOf(own) >= 0 || own.indexOf(key) >= 0; });
+      if (ambiguous) continue;
+      if (id) seenIds[id] = true;
+      seenGloss[key] = true;
+      candidates.push(gloss);
+      if (candidates.length >= 24) break;
+    }
+  }
+  if (candidates.length < 3) return null;
+  var seed = studyQuizSeed(lemma + '|' + correct);
+  var picked = studyQuizShuffle(candidates, seed).slice(0, 3);
+  var options = studyQuizShuffle([correct].concat(picked), seed ^ 2654435761);
+  return { options: options, correctIndex: options.indexOf(correct) };
+}
+function resetStudyQuiz(st) {
+  st.quiz = null;
+  st.quizChoice = null;
+  st.quizLoading = false;
+  st.quizFailed = false;
+}
+function prepareStudyQuiz(st) {
+  resetStudyQuiz(st);
+  var head = st.view.current_head || {};
+  if (head.stage !== 'learn' || !st.word) return;
+  st.quizLoading = true;
+  var epoch = st.epoch, wordId = head.word_id;
+  studyGlossQuiz(st.word).then(function (quiz) {
+    if (studyState !== st || st.epoch !== epoch || st.phase !== 'card') return;
+    var nowHead = st.view.current_head || {};
+    if (nowHead.stage !== 'learn' || nowHead.word_id !== wordId) return;
+    st.quizLoading = false;
+    if (quiz) st.quiz = quiz; else st.quizFailed = true;
+    renderStudy();
+  }).catch(function (err) {
+    if (studyState !== st || st.epoch !== epoch || st.phase !== 'card') return;
+    if (err && err.authLost) return;
+    st.quizLoading = false;
+    st.quizFailed = true;
+    renderStudy();
+  });
+}
 function studyTopMarkup(view, allowSkip) {
   var planned = Math.max(0, Number(view.planned_n) || 0);
   var remembered = Math.max(0, Number(view.remembered_count) || 0);
@@ -1807,7 +1917,11 @@ function studyCardMarkup(st) {
   var stage = head.stage || '';
   var meta = studyStageCopy(stage);
   var isLearn = stage === 'learn';
-  var revealed = isLearn || !!st.revealed;
+  var quizMode = isLearn && !st.quizFailed && (st.quizLoading || !!st.quiz);
+  var quiz = quizMode && st.quiz ? st.quiz : null;
+  var quizChoice = quiz && typeof st.quizChoice === 'number' && st.quizChoice >= 0 && st.quizChoice < quiz.options.length ? st.quizChoice : null;
+  var quizAnswered = quizChoice !== null;
+  var revealed = isLearn ? (!quizMode || quizAnswered) : !!st.revealed;
   var detail = st.word || {};
   var lemma = detail.lemma || head.word_id || '';
   var senses = Array.isArray(detail.senses) ? detail.senses : [];
@@ -1817,36 +1931,76 @@ function studyCardMarkup(st) {
     : esc('释义暂未收录');
   var phon = detail.phonetic_uk || detail.phonetic_us || '';
   var example = studyFirstExample(detail);
+  var prompt = quizMode ? (quizAnswered ? meta.quizAnsweredPrompt : meta.quizPrompt) : meta.prompt;
   var html = [];
   html.push(studyTopMarkup(view, true));
   html.push('<article class="study-card" aria-label="' + meta.aria + '" aria-busy="' + (st.busy ? 'true' : 'false') + '">');
   html.push('<header class="study-meta"><p class="study-kind">' + meta.kind + '</p><span class="study-meta-note">' + meta.note + '</span></header>');
-  html.push('<div class="study-body">');
+  html.push('<div class="study-body' + (quizMode ? ' study-body--quiz' : '') + '">');
   html.push('<div class="study-word' + (String(lemma).length > 14 ? ' study-word--long' : '') + '">');
   html.push('<h1>' + esc(lemma) + '</h1>');
   html.push('<div class="study-phon">');
-  if (sense && sense.pos) html.push('<span class="pos">' + esc(sense.pos) + '</span>');
+  if (sense && sense.pos && (!quizMode || quizAnswered)) html.push('<span class="pos">' + esc(sense.pos) + '</span>');
   if (phon) html.push('<span>' + esc(phon) + '</span>');
   html.push('<button class="audio-btn" type="button" data-speak="' + esc(lemma) + '" aria-label="播放 ' + esc(lemma) + ' 发音">' + icon('volume') + '</button>');
   html.push('</div>');
-  html.push('<p class="study-prompt">' + meta.prompt + '</p>');
+  html.push('<p class="study-prompt">' + prompt + '</p>');
   html.push('</div>');
-  html.push('<div class="study-answer"' + (revealed ? '' : ' hidden') + '>');
-  html.push('<p class="answer-label">MEANING · 释义</p>');
-  html.push('<p class="study-gloss">' + gloss + '</p>');
-  if (example) {
-    html.push('<div class="study-example"><p>' + markOccurrences(example.sentence_en, lemma) + '</p>');
-    if (example.sentence_zh) html.push('<small>' + esc(example.sentence_zh) + '</small>');
+  if (quizMode && !quizAnswered) {
+    html.push('<div class="study-answer study-answer--quiz">');
+    html.push('<p class="answer-label">QUIZ · 四选一</p>');
+    if (!quiz) {
+      html.push('<div class="study-quiz-loading" role="status"><span class="loading-dot" aria-hidden="true"></span><span>正在准备四个释义选项…</span></div>');
+    } else {
+      html.push('<div class="study-quiz-options" role="group" aria-label="选择这个词的中文释义">');
+      quiz.options.forEach(function (option, index) {
+        html.push('<button class="study-quiz-option" type="button" data-study-quiz-option="' + index + '"'+ (st.busy ? ' disabled' : '') + '><span class="study-quiz-letter" aria-hidden="true">' + String.fromCharCode(65 + index) + '</span><span class="study-quiz-gloss">' + esc(option) + '</span></button>');
+      });
+      html.push('</div>');
+      html.push('<p class="study-quiz-note">四选一只帮助认识新词，不计分。选完会显示释义和例句。</p>');
+    }
+    html.push('</div>');
+  } else {
+    html.push('<div class="study-answer' + (quizMode ? ' study-answer--quiz' : '') + '"' + (revealed ? '' : ' hidden') + '>');
+    if (quizMode) {
+      html.push('<p class="answer-label">QUIZ · 四选一</p>');
+      html.push('<div class="study-quiz-options study-quiz-options--review" role="group" aria-label="你的选择与正确答案">');
+      quiz.options.forEach(function (option, index) {
+        var stateClass = '';
+        var mark = '';
+        if (index === quiz.correctIndex) { stateClass += ' is-correct'; mark = '正确答案'; }
+        if (index === quizChoice) { stateClass += ' is-chosen'; mark = index === quiz.correctIndex ? '你的选择 · 正确' : '你的选择'; }
+        html.push('<button class="study-quiz-option' + stateClass + '" type="button" disabled aria-pressed="' + (index === quizChoice ? 'true' : 'false') + '" data-study-quiz-option="' + index + '"><span class="study-quiz-letter" aria-hidden="true">' + String.fromCharCode(65 + index) + '</span><span class="study-quiz-gloss">' + esc(option) + '</span><span class="study-quiz-mark">' + mark + '</span></button>');
+      });
+      html.push('</div>');
+      var quizCorrect = quizChoice === quiz.correctIndex;
+      var quizCorrectText = quiz.options[quiz.correctIndex] || '';
+      html.push('<p class="study-quiz-feedback' + (quizCorrect ? ' is-correct' : ' is-wrong') + '" tabindex="-1" role="status">' + (quizCorrect ? '答对了。' : '没选对，正确答案是「' + esc(quizCorrectText) + '」。') + '再看一遍释义和例句，然后去第一次回忆。</p>');
+    }
+    html.push('<div class="study-answer-reveal">');
+    html.push('<p class="answer-label">MEANING · 释义</p>');
+    html.push('<p class="study-gloss">' + gloss + '</p>');
+    if (example) {
+      html.push('<div class="study-example"><p>' + markOccurrences(example.sentence_en, lemma) + '</p>');
+      if (example.sentence_zh) html.push('<small>' + esc(example.sentence_zh) + '</small>');
+      html.push('</div>');
+    }
+    html.push('<p class="reveal-hint">' + (quizMode ? meta.quizAnswerHint : meta.answerHint) + '</p>');
+    html.push('</div>');
     html.push('</div>');
   }
-  html.push('<p class="reveal-hint">' + meta.answerHint + '</p>');
-  html.push('</div>');
   html.push('</div>');
   if (st.error) html.push('<p class="study-form-hint study-error" role="alert">' + esc(st.error) + '</p>');
-  if (!revealed) {
+  if (quizMode && !quizAnswered) {
+    var quizStatus = quiz ? '从四个释义里选一个。选完后可以核对释义和例句，再去第一次回忆。' : '正在准备四个释义选项…';
+    html.push('<div class="study-submit-row"><p class="selection-status" aria-live="polite">' + quizStatus + '</p></div>');
+  } else if (!revealed) {
     html.push('<div class="study-reveal-row"><button class="btn btn--primary study-reveal" type="button" data-study-action="reveal">显示释义</button><span class="study-reveal-hint">先在心里回想片刻，再看答案。</span></div>');
   } else if (isLearn) {
-    html.push('<div class="study-submit-row"><p class="selection-status">先读一遍释义和例句，再去回忆。</p><button class="btn btn--primary study-submit" type="button" data-study-action="learn-complete"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? '正在记录…' : '学完了，开始回忆') + '</button></div>');
+    var learnStatus = quizMode
+      ? (quizChoice === quiz.correctIndex ? '答对了，读一遍释义和例句，再去第一次回忆。' : '没关系，读一遍正确答案和例句，再去第一次回忆。')
+      : '先读一遍释义和例句，再去回忆。';
+    html.push('<div class="study-submit-row"><p class="selection-status">' + learnStatus + '</p><button class="btn btn--primary study-submit" type="button" data-study-action="learn-complete"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? '正在记录…' : '学完了，开始回忆') + '</button></div>');
   } else {
     var locked = st.busy || !!st.pending;
     var choices = studyRatingsFor(stage);
@@ -1865,7 +2019,7 @@ function studyCardMarkup(st) {
     html.push('</div>');
   }
   html.push('</article>');
-  html.push('<p class="study-footnote">' + meta.footnote + '</p>');
+  html.push('<p class="study-footnote">' + (quizMode ? meta.quizFootnote : meta.footnote) + '</p>');
   return html.join('');
 }
 function studyResultMarkup(st) {
@@ -1944,7 +2098,7 @@ async function startStudy(seq) {
   studyState = null;
   var view = await api('/srs/study/enter', { method: 'POST' });
   if (seq !== routeSeq || epoch !== studySession) return;
-  var st = { epoch: epoch, view: view, word: null, phase: 'card', revealed: false, selected: null, busy: false, error: '', pending: null, lastResult: null };
+  var st = { epoch: epoch, view: view, word: null, phase: 'card', revealed: false, selected: null, busy: false, error: '', pending: null, lastResult: null, quiz: null, quizChoice: null, quizLoading: false, quizFailed: false };
   studyState = st;
   if (view.closed || !view.current_head) {
     st.phase = 'complete';
@@ -1955,6 +2109,7 @@ async function startStudy(seq) {
   var detail = await getWordDetail(view.current_head.word_id);
   if (seq !== routeSeq || studyState !== st) return;
   st.word = detail;
+  prepareStudyQuiz(st);
   renderStudy();
 }
 function studyHandleSubmitError(err, st) {
@@ -1982,6 +2137,7 @@ async function submitStudyLearn() {
   if (!st || st.phase !== 'card' || st.busy) return;
   var head = st.view.current_head || {};
   if (head.stage !== 'learn') return;
+  if (st.quizLoading || (st.quiz && st.quizChoice === null)) return;
   var pending = st.pending;
   if (!pending || pending.kind !== 'learn' || pending.wordId !== head.word_id) {
     pending = { kind: 'learn', wordId: head.word_id, operationId: newOperationId() };
@@ -2004,6 +2160,7 @@ async function submitStudyLearn() {
     st.revealed = false;
     st.selected = null;
     st.lastResult = null;
+    resetStudyQuiz(st);
     renderStudy();
     window.scrollTo(0, 0);
     focusStudyResult();
@@ -2027,6 +2184,7 @@ async function submitStudyLearn() {
   st.selected = null;
   st.error = '';
   st.lastResult = null;
+  prepareStudyQuiz(st);
   renderStudy();
   window.scrollTo(0, 0);
 }
@@ -2085,6 +2243,7 @@ async function submitStudyGrade() {
   st.revealed = false;
   st.selected = null;
   st.error = '';
+  resetStudyQuiz(st);
   st.lastResult = { lemma: lemma, ratingLabel: ratingLabel, nextAt: nextAt, message: message, note: note };
   renderStudy();
   window.scrollTo(0, 0);
@@ -2099,6 +2258,7 @@ async function continueStudy() {
     st.word = null;
     st.error = '';
     st.lastResult = null;
+    resetStudyQuiz(st);
     renderStudy();
     window.scrollTo(0, 0);
     focusStudyResult();
@@ -2126,6 +2286,7 @@ async function continueStudy() {
   st.busy = false;
   st.error = '';
   st.lastResult = null;
+  prepareStudyQuiz(st);
   renderStudy();
   window.scrollTo(0, 0);
 }
@@ -2134,10 +2295,29 @@ function selectStudyRating(rating) {
   if (!st || st.phase !== 'card' || st.busy || st.revealed !== true) return;
   if (st.pending) return;
   var head = st.view.current_head || {};
-  if (studyRatingsFor(head.stage).indexOf(rating) < 0) return;
+  if (head.stage === 'learn' || studyRatingsFor(head.stage).indexOf(rating) < 0) return;
   st.selected = rating;
   st.error = '';
   renderStudy();
+}
+function focusStudyQuizFeedback() {
+  requestAnimationFrame(function () {
+    if (currentRoute !== 'review') return;
+    var target = $('#screen-review .study-quiz-feedback');
+    if (!target) return;
+    try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+  });
+}
+function selectStudyQuizOption(index) {
+  var st = studyState;
+  if (!st || st.phase !== 'card' || st.busy) return;
+  var head = st.view.current_head || {};
+  if (head.stage !== 'learn' || !st.quiz || st.quizChoice !== null) return;
+  if (typeof index !== 'number' || index !== Math.floor(index) || index < 0 || index >= st.quiz.options.length) return;
+  st.quizChoice = index;
+  st.error = '';
+  renderStudy();
+  focusStudyQuizFeedback();
 }
 function handleStudyAction(action) {
   if (!studyState) return;
