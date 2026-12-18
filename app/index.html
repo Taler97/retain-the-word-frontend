@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain / 留住 — 留住：阅读与词汇学习的前端实现。划词收藏、到期复习、每日进度都保存在你的账号里。">
+  <title>今天 · 留住</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231b1f1c'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fbfaf6'%3E%E7%95%99%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+<a class="skip-link" id="skip-link" href="#screen-today">跳到主要内容</a>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></symbol>
+  <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.5 4.3 3.5 4.5v14c5-.2 7 .5 8.5 2 1.5-1.5 3.5-2.2 8.5-2v-14c-5-.2-7 .5-8.5 2Z"/><path d="M12 6.5v14"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4.5h12v16l-6-3.8-6 3.8z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3l4-3v11l-4-3H4z"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.7 6.3a8.2 8.2 0 0 1 0 11.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c4 0 6.5-2.6 6.5-6.2 0-2.9-1.7-4.7-3.1-6.6-.8-1-1.3-2-1.4-3.7-2 1.6-3.1 3.4-3.1 5.7 0 1.7.8 2.6 1.4 3.5-1.2-.3-2-1.2-2.4-2.3C8 13 5.5 14.3 5.5 15.7 5.5 18.5 7.8 21 12 21Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.7"/><path d="M15.7 15.7L21 21"/></symbol>
+  <symbol id="i-highlighter" viewBox="0 0 24 24"><path d="M15 4l5 5-8.5 8.5H6.5v-5L15 4Z"/><path d="M13 6l5 5M4 21h16"/></symbol>
+  <symbol id="i-underline" viewBox="0 0 24 24"><path d="M7 4v9a5 5 0 0 0 10 0V4M5 20h14"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="7.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-connector" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z"/><path d="M14.5 6.5l3 3"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.4L11 19 5 3Z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 6l5 5-5 5M20 11H10a6 6 0 0 0-6 6v1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M14 7h6M14 12h4M14 17h2"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <aside class="rail" aria-label="主导航">
+    <a class="brand" href="/app/today" data-go="today" aria-label="留住 · 回到今天">
+      <span class="brand-mark" aria-hidden="true">留</span>
+      <span class="brand-text"><span class="brand-name">留住</span><span class="brand-sub">RETAIN THE WORD</span></span>
+    </a>
+    <nav class="rail-nav" aria-label="主要页面">
+      <p class="rail-label">学习</p>
+      <a class="rail-link" href="/app/today" data-go="today" data-nav="today" title="今天" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span class="rail-text">今天</span><span class="rail-index">01</span></a>
+      <a class="rail-link" href="/app/read" data-go="read" data-nav="read" title="阅读"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg><span class="rail-text">阅读</span><span class="rail-index">02</span></a>
+      <a class="rail-link" href="/app/review" data-go="review" data-nav="review" title="复习"><svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg><span class="rail-text">复习</span><span class="rail-index">03</span></a>
+      <a class="rail-link" href="/app/new" data-go="new" data-nav="new" title="新词"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span class="rail-text">新词</span><span class="rail-index">04</span></a>
+      <p class="rail-label">词书</p>
+      <a class="rail-link" href="/app/books" data-go="books" data-nav="books" title="词书"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span class="rail-text">词书</span><span class="rail-index">05</span></a>
+      <a class="rail-link" href="/app/notebook" data-go="notebook" data-nav="notebook" title="生词本"><svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg><span class="rail-text">生词本</span><span class="rail-index">06</span></a>
+      <p class="rail-label">回看</p>
+      <a class="rail-link" href="/app/progress" data-go="progress" data-nav="progress" title="进度"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span class="rail-text">进度</span><span class="rail-index">07</span></a>
+    </nav>
+    <div class="rail-spacer"></div>
+    <div class="rail-plan">
+      <div class="rail-plan-head"><span>今日学习</span><span class="rail-plan-count">— / —</span></div>
+      <div class="rail-plan-bar" aria-hidden="true"><span style="width:0%"></span></div>
+    </div>
+    <a class="rail-link rail-settings" href="/app/settings" data-go="settings" data-nav="settings" title="设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="rail-text">设置</span></a>
+    <div class="rail-profile">
+      <span class="avatar" aria-hidden="true">·</span>
+      <div><div class="profile-name">正在读取账号</div><div class="profile-mail"></div></div>
+    </div>
+  </aside>
+
+  <div class="main" id="main-content">
+
+    <!-- TODAY -->
+    <main id="screen-today" class="screen is-active" data-screen="today" aria-label="今天">
+      <div class="page">
+        <header class="page-head">
+          <div>
+            <h1 class="page-title">今天</h1>
+            <p class="page-summary">正在读取今天的学习计划…</p>
+          </div>
+          <div class="page-side"><span class="page-side-note">正在读取连续学习记录…</span></div>
+        </header>
+        <div class="today-grid">
+          <div class="today-main">
+            <section class="due-card" aria-labelledby="due-heading">
+              <div class="due-top">
+                <p class="folio">TODAY</p>
+                <a class="text-link text-link--quiet" href="/app/progress" data-go="progress">查看进度 <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></a>
+              </div>
+              <div class="due-main">
+                <div class="due-count" aria-label="今日学习进度">
+                  <span class="due-number tnum">—</span>
+                  <div class="due-caption"><strong id="due-heading">正在读取今日计划</strong><span>请稍候…</span></div>
+                </div>
+              </div>
+              <div class="due-rule"></div>
+              <div class="due-rows">
+                <a class="due-row" href="/app/review" data-go="review">
+                  <span class="due-row-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>
+                  <div><p class="due-row-title">复习 <span class="n">—</span></p><p class="due-row-sub">正在读取今日计划…</p></div>
+                  <span class="due-row-go" aria-hidden="true"><svg class="icon"><use href="#i-chevron-right"></use></svg></span>
+                </a>
+                <a class="due-row" href="/app/new" data-go="new">
+                  <span class="due-row-icon" aria-hidden="true"><svg class="icon"><use href="#i-plus"></use></svg></span>
+                  <div><p class="due-row-title">新词 <span class="n">—</span></p><p class="due-row-sub">正在读取今日计划…</p></div>
+                  <span class="due-row-go" aria-hidden="true"><svg class="icon"><use href="#i-chevron-right"></use></svg></span>
+                </a>
+              </div>
+              <div class="due-actions">
+                <a class="btn btn--primary" href="/app/review" data-go="review">开始复习 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+                <p class="due-hint">先复习，再学新词。按你的记忆节奏来。</p>
+              </div>
+            </section>
+          </div>
+          <aside class="today-side" aria-label="今天的学习记录">
+            <section class="streak-card" aria-labelledby="streak-heading">
+              <p class="folio">连续学习</p>
+              <h2 id="streak-heading" class="sr-only">连续学习天数</h2>
+              <div class="streak-figure"><strong>—</strong><span>天连续</span></div>
+              <div class="streak-days" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="streak-foot"><span>—</span><span>正在读取…</span></div>
+            </section>
+            <section class="book-slip" aria-labelledby="today-book-title">
+              <p class="folio">正在读的词书</p>
+              <div class="book-slip-body">
+                <div class="book-cover" aria-hidden="true">
+                  <span class="cover-kicker">BOOK</span><span class="cover-rule"></span><span class="cover-title">—</span>
+                  <span class="cover-foot"><span>RETAIN</span><span>01</span></span>
+                </div>
+                <div class="book-slip-copy">
+                  <h2 id="today-book-title" class="book-slip-title">正在读取词书…</h2>
+                  <p class="book-slip-count">—</p>
+                  <div class="progress-track" role="progressbar" aria-label="当前词书学习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span style="width:0%"></span></div>
+                </div>
+              </div>
+              <a class="text-link" href="/app/books" data-go="books">管理词书 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+            </section>
+          </aside>
+        </div>
+        <section class="recommend" aria-labelledby="recommend-heading">
+          <div class="section-head"><h2 id="recommend-heading">读一小篇</h2><a class="text-link" href="/app/read" data-go="read">全部阅读 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div>
+          <article class="recommend-article">
+            <div>
+              <p class="recommend-folio">阅读推荐</p>
+              <h3 class="recommend-title">正在读取推荐文章…</h3>
+              <p class="recommend-deck">请稍候…</p>
+              <div class="recommend-meta"><span>—</span></div>
+              <div class="recommend-actions"><a class="btn btn--primary" href="/app/read" data-go="read">查看推荐阅读 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a><span class="label-quiet"></span></div>
+            </div>
+            <div class="recommend-art" hidden></div>
+
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <!-- READ · the shelf -->
+    <main id="screen-read" class="screen" data-screen="read" aria-label="阅读" hidden>
+      <div class="page">
+        <header class="page-head">
+          <div>
+            <h1 class="page-title">阅读</h1>
+            <p class="page-summary">正在读取文章列表…</p>
+          </div>
+          <div class="page-side"><span class="page-side-note">选一篇刚好够得着的</span></div>
+        </header>
+        <section aria-label="为你推荐">
+          <div class="read-feature">
+            <div class="read-copy">
+              <p class="read-label">推荐阅读</p>
+              <h2 class="read-feature-title">正在读取推荐文章…</h2>
+              <p class="read-feature-deck">请稍候…</p>
+              <div class="read-feature-meta"></div>
+              <div class="read-feature-actions"><a class="btn btn--primary" href="/app/read">查看推荐 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a><span class="read-feature-note"></span></div>
+            </div>
+            <div class="reading-slip" aria-label="文章摘句">
+              <div class="slip-head"><span class="slip-folio">—</span><span class="slip-folio"></span></div>
+              <p class="slip-text"></p>
+              <p class="slip-note"><span></span><span></span></p>
+            </div>
+          </div>
+        </section>
+        <section class="shelf-section" aria-labelledby="shelf-heading">
+          <div class="shelf-head">
+            <div><h2 id="shelf-heading">适合此刻的你</h2><p class="shelf-head-note">正在读取文章列表…</p></div>
+            <div class="shelf-controls"></div>
+
+          </div>
+          <div class="shelf-list" aria-live="off"></div>
+          <div class="shelf-foot">
+            <span>正在读取文章列表…</span>
+            </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- WORD · detail -->
+    <main id="screen-word" class="screen" data-screen="word" aria-label="词条" hidden>
+      <div class="page"><p class="word-empty-note">正在加载词条…</p></div>
+    </main>
+
+    <!-- NOTEBOOK · saved words -->
+    <main id="screen-notebook" class="screen" data-screen="notebook" aria-label="生词本" hidden>
+      <div class="page">
+        <header class="page-head">
+          <div>
+            <h1 class="page-title">生词本</h1>
+            <p class="page-summary">把遇见的词留在这里。收藏，不改变复习计划。</p>
+          </div>
+          <div class="page-side"><span class="page-side-note" id="notebook-total">共 — 个词</span></div>
+        </header>
+        <div class="notebook-tools">
+          <div class="notebook-tabs" role="tablist" aria-label="按来源筛选生词本">
+            <button class="notebook-tab" type="button" role="tab" data-filter="all" aria-selected="true" aria-controls="notebook-list">全部 <small data-count="all">0</small></button>
+            <button class="notebook-tab" type="button" role="tab" data-filter="reading" aria-selected="false" aria-controls="notebook-list" tabindex="-1">阅读 <small data-count="reading">0</small></button>
+            <button class="notebook-tab" type="button" role="tab" data-filter="srs" aria-selected="false" aria-controls="notebook-list" tabindex="-1">词书 <small data-count="srs">0</small></button>
+            <button class="notebook-tab" type="button" role="tab" data-filter="manual" aria-selected="false" aria-controls="notebook-list" tabindex="-1">手动 <small data-count="manual">0</small></button>
+          </div>
+          <span class="notebook-sort"><svg class="icon" aria-hidden="true"><use href="#i-sort"></use></svg>最近加入在前</span>
+        </div>
+        <div class="notebook-list" id="notebook-list" role="tabpanel" aria-label="生词本条目">
+          </div>
+        <p class="notebook-empty" id="notebook-empty" hidden>这里还没有词。<a class="text-link" href="/app/read" data-go="read">去读一小篇</a></p>
+        <div class="note-bar">
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          <p><strong>这里只是一个收藏夹。</strong>加入生词本不会改变复习计划，也不会加入次日队列；学习仍从「今天」和词书里的计划开始。</p>
+          <a class="text-link" href="/app/books" data-go="books">看看我的词书 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+        </div>
+        <div class="notebook-foot"><span>按最近加入排序 · <span id="notebookFootCount">0</span> 条收藏</span><span>移除会立即生效；生词本只用于收藏，不会改变复习计划。</span></div>
+      </div>
+    </main>
+
+    <!-- BOOKS -->
+    <main id="screen-books" class="screen" data-screen="books" aria-label="词书" hidden>
+      <div class="page">
+        <header class="page-head">
+          <div>
+            <h1 class="page-title">词书</h1>
+            <p class="page-summary">一本一本读，不跳着赶。先选一本适合你的。</p>
+          </div>
+          <div class="page-side"><span class="page-side-note">正在读取词书…</span></div>
+        </header>
+        <div class="books-filterbar">
+          <div class="filter-row" role="group" aria-label="词书分类"></div>
+
+          <span class="books-count" id="books-count" aria-live="polite">— 本词书</span>
+        </div>
+        <div class="books-grid" id="books-grid">
+
+        </div>
+        <p class="books-note">切换当前词书后，会从之后的学习计划开始使用新词书；已经学过的词与今天的计划都会保留。</p>
+      </div>
+    </main>
+
+        <!-- ============================================================
+             PROGRESS
+        ============================================================ -->
+        <main id="screen-progress" class="screen" data-screen="progress" aria-labelledby="progress-title" hidden>
+          <div class="page">
+            <header class="page-head">
+              <div>
+                <h1 class="page-title" id="progress-title">学习进度</h1>
+                <p class="page-summary">不用和别人比。看看这些天，你把注意力放在了哪里。</p>
+              </div>
+              <div class="page-side">
+                <span class="folio">07 / PROGRESS</span>
+                <span class="page-side-note">正在读取 30 天学习数据…</span>
+              </div>
+            </header>
+
+            <div class="stat-strip" aria-label="学习概况">
+              <div class="stat-cell">
+                <div class="stat-label">—</div><div class="stat-value">—</div><p class="stat-note">正在读取…</p>
+
+              </div>
+              <div class="stat-cell">
+                <div class="stat-label">—</div><div class="stat-value">—</div><p class="stat-note">正在读取…</p>
+
+              </div>
+              <div class="stat-cell">
+                <div class="stat-label">—</div><div class="stat-value">—</div><p class="stat-note">正在读取…</p>
+
+              </div>
+              <div class="stat-cell">
+                <div class="stat-label">—</div><div class="stat-value">—</div><p class="stat-note">正在读取…</p>
+
+              </div>
+            </div>
+
+            <div class="progress-grid">
+              <section class="panel activity-panel" aria-labelledby="activity-title">
+                <div class="panel-head">
+                  <div>
+                    <h2 id="activity-title">每天的一点点</h2>
+                    <p class="panel-sub">新学和复习的节奏，一眼看见。</p>
+                  </div>
+                  <span class="panel-range">近 30 天</span>
+                </div>
+
+                <div class="chart-wrap">
+                  <div class="chart-y" aria-hidden="true">
+                    <span>—</span>
+
+                  </div>
+                  <div class="chart-plot">
+                    <div class="chart-gridlines" aria-hidden="true">
+                      <i></i><i></i><i></i><i></i><i></i>
+                    </div>
+                    <div class="chart-bars" role="group" aria-label="过去 30 天每日新学与复习数量">
+
+                    </div>
+                    <div class="chart-x" aria-hidden="true">
+                      <span>—</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chart-legend">
+                  <span class="legend-key"><i></i>新学</span>
+                  <span class="legend-key legend-key--review"><i></i>复习</span>
+                  <span class="chart-footnote">柱高相加为当天学习词次</span>
+                </div>
+              </section>
+
+              <aside class="panel mastery-panel" aria-labelledby="mastery-title">
+                <h2 id="mastery-title">掌握度分布</h2>
+                <p class="panel-sub">正在读取掌握度分布…</p>
+                <div class="mastery-total"><strong>—</strong><span>个词</span></div>
+                <div class="mastery-bar" role="img" aria-label="掌握度分布"></div>
+                <div class="mastery-list">
+
+                </div>
+              </aside>
+            </div>
+
+            <p class="progress-footnote">
+              <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+              <span>统计只记录真正提交过的学习与复习。正确率只统计已经提交的复习，还没有记录时显示为 —。</span>
+            </p>
+          </div>
+        </main>
+          
+        <!-- ============================================================
+             SETTINGS
+        ============================================================ -->
+        <main id="screen-settings" class="screen" data-screen="settings" aria-labelledby="settings-title" hidden>
+          <div class="page">
+            <header class="page-head">
+              <div>
+                <h1 class="page-title" id="settings-title">设置</h1>
+                <p class="page-summary">把每天的节奏，调成你愿意回来的样子。</p>
+              </div>
+              <div class="page-side">
+                <span class="folio">08 / SETTINGS</span>
+                <span class="page-side-note">新的设置从下一次生成今日计划时生效</span>
+              </div>
+            </header>
+
+            <div class="settings-layout">
+              <div class="settings-sheet">
+                <section class="settings-group" aria-labelledby="routine-title">
+                  <div class="settings-group-head">
+                    <span class="settings-num" aria-hidden="true">01</span>
+                    <div>
+                      <h2 id="routine-title">每天的节奏</h2>
+                      <p>每天认识多少新词，以及什么时候让提醒出现。</p>
+                    </div>
+                  </div>
+
+                  <div class="setting-row setting-row--range">
+                    <div class="setting-copy">
+                      <label class="setting-name" for="dailyNewWords" id="newWordsLabel">今日记住上限</label>
+                      <p class="setting-desc" id="newWordsDesc">每天最多记住多少个词（5–50）。改动从下一次生成今日计划时生效，今天已生成的计划不会被改写。</p>
+                    </div>
+                    <div class="setting-value">
+                      <output id="newWordCount" for="dailyNewWords">20</output><small>词 / 天</small>
+                    </div>
+                    <div class="range-row">
+                      <input class="range" id="dailyNewWords" type="range" min="5" max="50" step="1" value="20" style="--range-fill:33.33%" aria-labelledby="newWordsLabel" aria-describedby="newWordsDesc">
+                      <div class="range-scale" aria-hidden="true"><span>5</span><span>20</span><span>35</span><span>50</span></div>
+                      <div class="quick-presets" role="group" aria-label="快速选择每日记住上限">
+                        <button type="button" data-range-value="10" aria-pressed="false">10</button>
+                        <button type="button" data-range-value="20" aria-pressed="true">20</button>
+                        <button type="button" data-range-value="30" aria-pressed="false">30</button>
+                        <button type="button" data-range-value="50" aria-pressed="false">50</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="toggle-copy">
+                      <span class="setting-name" id="autoPopupLabel">辨析自动弹出</span>
+                      <p class="setting-desc">是否在阅读时自动弹出词义辨析。这个开关会跟随你的账号保存。</p>
+                    </div>
+                    <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="autoPopupLabel" id="autoPopupSwitch"></button>
+                  </div>
+
+                  <div class="setting-row">
+                    <div class="toggle-copy">
+                      <span class="setting-name" id="studyHintLabel">学习提示</span>
+                      <p class="setting-desc">是否允许在学习时使用提示。提示内容尚未开放，这里会保存你的偏好。</p>
+                    </div>
+                    <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="studyHintLabel" id="studyHintSwitch"></button>
+                  </div>
+                </section>
+
+                <section class="settings-group" aria-labelledby="memory-title">
+                  <div class="settings-group-head">
+                    <span class="settings-num" aria-hidden="true">02</span>
+                    <div>
+                      <h2 id="memory-title">记忆模型</h2>
+                      <p>你现在的词，是怎么被安排的。</p>
+                    </div>
+                  </div>
+
+                  <div class="model-row">
+                    <div>
+                      <div class="model-name">模型状态</div>
+                      <div class="model-meta">正在读取…</div>
+                    </div>
+                    <span class="model-status model-status--on">—</span>
+                  </div>
+                  <div class="model-row">
+                    <div>
+                      <div class="model-name">个人模型</div>
+                      <div class="model-meta">training · 正在读取训练状态…</div>
+                    </div>
+                    <span class="model-status">—</span>
+                  </div>
+                  <p class="settings-fineprint">个人模型需要足够的学习记录。它现在只读展示，不会在你不知情时启用。</p>
+                </section>
+
+                <section class="settings-group" aria-labelledby="account-title">
+                  <div class="settings-group-head">
+                    <span class="settings-num" aria-hidden="true">03</span>
+                    <div>
+                      <h2 id="account-title">账户与安全</h2>
+                      <p>你的账号。</p>
+                    </div>
+                  </div>
+                  <div class="account-email"><span id="accountEmail">正在读取登录邮箱…</span><small>登录邮箱</small></div>
+                  <div class="account-links"><button class="account-link account-link--danger" id="logoutButton" type="button">退出登录</button></div>
+                  <p class="settings-fineprint">设置保存在你的账号里，并会同步到登录同一账号的设备。</p>
+                </section>
+              </div>
+
+              <aside class="settings-aside" aria-label="当前词书与保存设置">
+                <section class="aside-block" aria-labelledby="asideBookTitle">
+                  <p class="aside-block-title" id="asideBookTitle">当前词书</p>
+                  <div class="aside-book">
+                    <p class="aside-book-meta">正在读取当前词书…</p>
+
+                  </div>
+                </section>
+
+                <section class="save-box" aria-label="保存设置">
+                  <div class="save-state" id="saveState" role="status" aria-live="polite">
+                    <svg class="icon" aria-hidden="true"><use href="#i-circle-check"></use></svg>
+                    <span id="saveStateText">正在读取设置…</span>
+                  </div>
+                  <button class="btn btn--primary" type="button" id="saveSettings" disabled>保存设置</button>
+                  <p class="save-hint" id="saveHint">正在读取设置…</p>
+                </section>
+
+                <p class="settings-aside-note">设置会保存到你的账号并同步到登录设备。今日记住上限只影响之后生成的计划，不会改写今天已经生成的计划。</p>
+              </aside>
+            </div>
+          </div>
+        </main>
+      
+  </div><!-- /.main -->
+    <nav class="mobile-tabbar" aria-label="移动端导航">
+      <a class="tabbar-link" href="/app/today" data-go="today" data-nav="today" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span>今天</span></a>
+      <a class="tabbar-link" href="/app/read" data-go="read" data-nav="read"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg><span>阅读</span></a>
+      <a class="tabbar-link" href="/app/notebook" data-go="notebook" data-nav="notebook"><svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg><span>生词本</span></a>
+      <a class="tabbar-link" href="/app/books" data-go="books" data-nav="books"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span>词书</span></a>
+      <a class="tabbar-link" href="/app/progress" data-go="progress" data-nav="progress"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>进度</span></a>
+      <a class="tabbar-link" href="/app/settings" data-go="settings" data-nav="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>设置</span></a>
+    </nav>
+</div><!-- /.app -->
+
+<!-- ============================================================
+     REVIEW · 复习
+============================================================ -->
+<main id="screen-review" class="screen study-screen" data-screen="review" aria-label="复习" hidden>
+  <div class="study-page"></div>
+</main>
+
+<!-- ============================================================
+     AUTH · 登录
+============================================================ -->
+<main id="screen-auth" class="screen auth-screen" data-screen="auth" aria-label="登录" hidden>
+  <div class="auth-grid">
+    <section class="auth-art" aria-label="留住，把读到的留下来。">
+      <a class="brand" href="/app/today" data-go="today" aria-label="留住 · 回到今天">
+        <span class="brand-mark" aria-hidden="true">留</span>
+        <span class="brand-text"><span class="brand-name">留住</span><span class="brand-sub">RETAIN THE WORD</span></span>
+      </a>
+      <div class="auth-art-body">
+        <p class="auth-overline">READ · NOTICE · RETAIN</p>
+        <h1 class="auth-title">读到的，<br>留下来。</h1>
+        <p class="auth-lede">读原版文章，把不认识的词收进页边；<br>在刚刚好的时候，再与它见一面。</p>
+        <div class="auth-word-card" aria-hidden="true">
+          <div class="word">unexamined</div>
+          <div class="phon">/ˌʌn.ɪɡˈzæm.ɪnd/ · adj.</div>
+          <div class="gloss">未经审视的；未加检查的<span class="quote">“未经审视的生活，不值得过。”</span></div>
+          <div class="card-foot"><span>THE READING ROOM</span><span>ENTRY 037</span></div>
+        </div>
+      </div>
+      <div class="auth-foot"><span>RETAIN · 2026</span><span>把词放回句子里。</span></div>
+    </section>
+
+    <section class="auth-panel" aria-labelledby="auth-form-title">
+      <div class="auth-form-card">
+        <p class="auth-kicker">WELCOME BACK</p>
+        <h1 class="auth-form-title" id="auth-form-title">再见到你，<br>刚好。</h1>
+        <p class="auth-form-sub">登录后继续今天的阅读与复习。<br>你的词、你的页边，都还在。</p>
+        
+        <form class="auth-form" id="authForm" novalidate>
+          <label class="field" id="auth-nickname-field" for="auth-nickname" hidden><span class="field-label">昵称 <span class="label-quiet">（可选）</span></span><input class="input" id="auth-nickname" name="nickname" type="text" autocomplete="nickname" maxlength="64" aria-describedby="auth-error"></label>
+          <label class="field" for="auth-email"><span class="field-label">邮箱</span><input class="input" id="auth-email" name="email" type="email" autocomplete="username" inputmode="email" required aria-describedby="auth-error"></label>
+          <label class="field" for="auth-password"><span class="field-label">密码</span><input class="input" id="auth-password" name="password" type="password" autocomplete="new-password" placeholder="至少 8 位" required minlength="8" aria-describedby="auth-error"></label>
+          <div class="auth-extra">
+            <label for="auth-remember"><input id="auth-remember" type="checkbox" checked> 在这台设备上保持登录</label>
+            <button class="text-link" type="button" id="forgotPassword">忘记密码？</button>
+          </div>
+          <p class="auth-error" id="auth-error" role="alert" hidden></p>
+          <button class="btn btn--primary auth-submit" type="submit">进入今天<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+        </form>
+        <div class="auth-divider"><span>新来的？</span></div>
+        <p class="auth-register">第一次来到页边？ <button class="auth-register-button" type="button" id="createAccount">创建一个账号</button></p>
+        <p class="auth-legal">账号用于保存你的学习记录，并同步到登录同一账号的设备。<br>密码为 8–128 位，请不要重复使用其他网站的密码。</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog class="app-dialog" id="appDialog" aria-labelledby="appDialogTitle">
+  <form method="dialog" class="dialog-form" id="appDialogForm">
+    <h2 id="appDialogTitle"></h2>
+    <div id="appDialogBody"></div>
+    <div class="dialog-actions">
+      <button class="btn btn--outline" value="cancel" type="submit" id="appDialogCancel">取消</button>
+      <button class="btn btn--primary" value="confirm" type="submit" id="appDialogConfirm">确认</button>
+    </div>
+  </form>
+</dialog>
+<div class="proto-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+</body>
+</html>

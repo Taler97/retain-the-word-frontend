@@ -1,0 +1,100 @@
+/* Retain / 留住 — v0.2 «卡片目录» design tokens
+   One neutral ramp. One accent. Two families + one mono. */
+
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("./fonts/noto-sans-sc-subset.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("./fonts/noto-serif-sc-subset.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("./fonts/newsreader-latin-var.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/plexmono-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/plexmono-500-latin.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* One cool-warm neutral ramp, like uncoated card stock. */
+  --paper: #f2f1ec;
+  --sheet: #fbfaf6;
+  --sheet-2: #eae8e1;
+  --ink: #1b1f1c;
+  --ink-2: #444b46;
+  --ink-3: #646b65;
+  --rule: #dcd9d0;
+  --rule-strong: #c4c2b8;
+
+  /* Library stamp blue — the only accent. */
+  --accent: #235679;
+  --accent-strong: #17425f;
+  --accent-soft: #e3edf3;
+  --accent-line: #b7cddb;
+  --accent-pale: #b9d3e2;
+
+  /* Semantic colour carries meaning only. */
+  --success: #2f614b;
+  --danger: #9e3f30;
+
+  /* Clothbound covers: content objects, not UI chrome. */
+  --cover-forest: #234139;
+  --cover-forest-ink: #f0ead9;
+  --cover-ochre: #8a6337;
+  --cover-ochre-ink: #f8f1e2;
+  --cover-slate: #2e485d;
+  --cover-slate-ink: #f0eee3;
+
+  --font-ui: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-display: "Newsreader", "Noto Serif SC", "Songti SC", STSong, serif;
+  --font-mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+
+  --shadow-sm: 0 1px 1px rgba(25, 30, 26, 0.03), 0 4px 16px rgba(25, 30, 26, 0.035);
+  --shadow-md: 0 2px 4px rgba(25, 30, 26, 0.05), 0 16px 38px rgba(25, 30, 26, 0.10);
+
+  --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+  --t-fast: 140ms;
+  --t-base: 200ms;
+
+  --rail-w: 248px;
+  --page-pad: 48px;
+}
+
+@media (max-width: 1180px) {
+  :root { --rail-w: 76px; --page-pad: 36px; }
+}
+@media (max-width: 800px) {
+  :root { --page-pad: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

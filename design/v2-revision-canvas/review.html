@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="留住 v2 修订画布 — 复习：先回忆，看答案，自评，提交，才有反馈。">
+  <title>复习 · 留住 · v2 修订</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../v2/tokens.css">
+  <link rel="stylesheet" href="./screen.css">
+  <script src="./review.js" defer></script>
+</head>
+<body class="review-page">
+  <a class="skip-link" href="#study-card">跳到词卡</a>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3l4-3v11l-4-3H4z"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.7 6.3a8.2 8.2 0 0 1 0 11.4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  </svg>
+
+  <div class="study-wrap">
+    <div class="study-top">
+      <a class="back-link" href="today.html"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>回到今天</a>
+      <span class="study-progress-text">第 <b>1</b> 个 / 今日 14 个</span>
+      <a class="study-skip" href="today.html">稍后学</a>
+    </div>
+    <div class="study-progress" role="progressbar" aria-label="复习进度" aria-valuemin="1" aria-valuemax="14" aria-valuenow="1" aria-valuetext="第 1 个，共 14 个"><span></span></div>
+
+    <article class="study-card" id="study-card" data-state="recall" aria-label="复习词卡">
+      <header class="study-meta">
+        <p class="study-kind">REVIEW · 复习</p>
+        <p class="study-meta-note">第 1 个 · 今日还剩 14 个</p>
+      </header>
+
+      <!-- 1 · 回忆中：不露出答案，也没有评分按钮 -->
+      <section class="recall" data-view="recall" aria-labelledby="recall-word">
+        <h1 class="study-word" id="recall-word">ephemeral</h1>
+        <p class="study-phon"><span class="pos">adj.</span><span>/ɪˈfem.ər.əl/</span><button class="audio-btn" type="button" aria-label="播放 ephemeral 发音"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg></button></p>
+        <p class="recall-prompt">先在心里想一想，它是什么意思？</p>
+        <button class="reveal-btn" type="button" data-action="reveal" aria-controls="study-card">显示答案 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+        <p class="recall-hint">想不起来也没关系。诚实比记忆重要。</p>
+      </section>
+
+      <!-- 2 · 已揭示：答案出现之后，才允许自评；选择后还需提交 -->
+      <section class="reveal" data-view="reveal" hidden aria-labelledby="reveal-word">
+        <div class="reveal-grid">
+          <div class="reveal-word">
+            <h1 class="study-word" id="reveal-word">ephemeral</h1>
+            <p class="study-phon"><span class="pos">adj.</span><span>/ɪˈfem.ər.əl/</span><button class="audio-btn" type="button" aria-label="播放 ephemeral 发音"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg></button></p>
+            <p class="reveal-prompt">看过答案之后，再按刚才的第一反应选择。</p>
+          </div>
+          <div class="study-answer">
+            <p class="answer-label">MEANING · 释义</p>
+            <p class="study-gloss"><span class="pos">adj.</span>短暂的；转瞬即逝的</p>
+            <div class="study-example">
+              <p>The morning mist was <mark>ephemeral</mark>, gone before the kettle sang.</p>
+              <small>晨雾转瞬即逝，水壶还没响就散了。</small>
+            </div>
+          </div>
+        </div>
+
+        <section class="rating-zone" aria-labelledby="rating-title">
+          <div class="rating-head">
+            <h2 id="rating-title" tabindex="-1">这一次，还记得多少？</h2>
+            <p>按第一反应选择，再提交。数字键 1–4 也可选择。</p>
+          </div>
+          <div class="rating-grid" role="group" aria-label="选择这次复习的评分">
+            <button class="rating" type="button" data-rating="again" aria-pressed="false"><strong>忘记</strong><small>几乎想不起来</small><kbd>1</kbd></button>
+            <button class="rating" type="button" data-rating="hard" aria-pressed="false"><strong>困难</strong><small>想起来很费力</small><kbd>2</kbd></button>
+            <button class="rating" type="button" data-rating="good" aria-pressed="false"><strong>良好</strong><small>像刚见过一样</small><kbd>3</kbd></button>
+            <button class="rating" type="button" data-rating="easy" aria-pressed="false"><strong>简单</strong><small>脱口而出</small><kbd>4</kbd></button>
+          </div>
+          <p class="selection-status" id="selection-status" aria-live="polite"></p>
+          <div class="rating-footer">
+            <p class="rating-fineprint"><strong>提交后才会显示下一次见面的时间。</strong> 如果间隔暂时没有算出来，会告诉你本次已记录，并保留这次评分，不要求重答。</p>
+            <button class="submit-btn" type="button" data-action="submit" disabled>提交评分</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- 3 · 已提交：反馈只在这里出现 -->
+      <section class="result" data-view="result" hidden aria-labelledby="result-title">
+        <p class="result-eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>已提交 · RECORDED</p>
+        <h1 class="sr-only" id="result-title">评分已提交</h1>
+        <p class="result-word">ephemeral <span class="pos">adj.</span></p>
+        <div class="result-grid">
+          <div class="result-col">
+            <p class="result-label" data-result-label>这次记录</p>
+            <p class="result-rating" data-result-rating tabindex="-1">良好</p>
+            <p class="result-sub" data-result-sub>像刚见过一样</p>
+          </div>
+          <div class="result-col">
+            <p class="result-label" data-result-next-label>下次再见</p>
+            <p class="result-next" data-result-next>12 月 19 日</p>
+            <p class="result-sub" data-result-next-sub>3 天后</p>
+          </div>
+        </div>
+        <p class="result-message" data-result-message>评分已保存。下次见面时，我们会再问你一次。</p>
+        <p class="result-banner" data-result-banner hidden></p>
+        <div class="result-actions">
+          <button class="submit-btn" type="button" data-action="next">继续下一个</button>
+          <a class="text-action" href="today.html">回到今天</a>
+        </div>
+      </section>
+    </article>
+
+    <p class="study-footnote">先回忆，再看答案。评的是你刚才的第一反应。</p>
+  </div>
+</body>
+</html>

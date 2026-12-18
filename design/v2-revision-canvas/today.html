@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="留住 v2 修订画布 — 今天页：只保留一个主任务和一个主动作。">
+  <title>今天 · 留住 · v2 修订</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../v2/tokens.css">
+  <link rel="stylesheet" href="./screen.css">
+  <script src="./today.js" defer></script>
+</head>
+<body class="today-page">
+  <a class="skip-link" href="#today-main">跳到主要内容</a>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.5 4.3 3.5 4.5v14c5-.2 7 .5 8.5 2 1.5-1.5 3.5-2.2 8.5-2v-14c-5-.2-7 .5-8.5 2Z"/><path d="M12 6.5v14"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4.5h12v16l-6-3.8-6 3.8z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c4 0 6.5-2.6 6.5-6.2 0-2.9-1.7-4.7-3.1-6.6-.8-1-1.3-2-1.4-3.7-2 1.6-3.1 3.4-3.1 5.7 0 1.7.8 2.6 1.4 3.5-1.2-.3-2-1.2-2.4-2.3C8 13 5.5 14.3 5.5 15.7 5.5 18.5 7.8 21 12 21Z"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="rail" aria-label="主导航">
+      <a class="brand" href="today.html" aria-label="留住 · 今天">
+        <span class="brand-mark" aria-hidden="true">留</span>
+        <span class="brand-text"><span class="brand-name">留住</span><span class="brand-sub">RETAIN THE WORD</span></span>
+      </a>
+      <nav class="rail-nav" aria-label="主要页面">
+        <p class="rail-label">学习</p>
+        <a class="rail-link" href="today.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span class="rail-text">今天</span></a>
+        <a class="rail-link" href="#reading" data-stub><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg><span class="rail-text">阅读</span></a>
+        <a class="rail-link" href="#library" data-stub><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span class="rail-text">词库</span></a>
+        <a class="rail-link" href="#progress" data-stub><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span class="rail-text">进度</span></a>
+      </nav>
+      <div class="rail-spacer"></div>
+      <a class="rail-link rail-settings" href="settings-states.html"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="rail-text">设置</span></a>
+      <div class="rail-profile">
+        <span class="avatar" aria-hidden="true">林</span>
+        <div><div class="profile-name">林默</div><div class="profile-mail">lin.mo@retain.me</div></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <main id="today-main" class="page" aria-labelledby="today-title">
+        <header class="today-head">
+          <div>
+            <h1 class="today-title" id="today-title">今天</h1>
+            <p class="today-date">12月16日，星期三</p>
+          </div>
+          <p class="streak-mini"><svg class="icon" aria-hidden="true"><use href="#i-flame"></use></svg>连续学习 <b>4</b> 天</p>
+        </header>
+
+        <section class="hero" aria-labelledby="today-hero-title">
+          <div class="hero-copy">
+            <p class="hero-kicker" aria-hidden="true">今天还剩</p>
+            <h2 class="hero-figure" id="today-hero-title"><span class="sr-only">今天还剩 </span><span class="hero-number tnum">26</span><span class="hero-unit">个词</span></h2>
+            <p class="hero-meta">约 8 分钟<span class="sep" aria-hidden="true">·</span>复习 14 个，新词 12 个</p>
+          </div>
+          <div class="hero-action">
+            <a class="primary-action" href="review.html"><span>开始复习</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+            <p class="action-note">先复习，再学新词。</p>
+          </div>
+        </section>
+
+        <div class="today-progress">
+          <p class="today-progress-copy">今日已完成 <b>24 / 50</b></p>
+          <div class="track" role="progressbar" aria-label="今日学习进度" aria-valuemin="0" aria-valuemax="50" aria-valuenow="24"><span style="width:48%"></span></div>
+          <span class="today-progress-percent">48%</span>
+        </div>
+
+        <section class="secondary" aria-label="今天的学习之外">
+          <div class="side-block">
+            <p class="folio">正在读的词书</p>
+            <div class="book-row"><h2 class="book-title">四级核心词汇</h2><span class="book-rate">12%</span></div>
+            <p class="book-detail">已学 192 / 1,603</p>
+            <div class="track book-progress" role="progressbar" aria-label="四级核心词汇学习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12"><span style="width:12%"></span></div>
+          </div>
+          <a class="quiet-read" id="reading" href="#read" data-stub>
+            <span class="folio">读一小篇</span>
+            <span class="quiet-read-title">Socrates and his House</span>
+            <span class="quiet-read-meta">131 词 · 8 个新词 · 约 1 分钟</span>
+            <span class="quiet-read-go">去阅读 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></span>
+          </a>
+        </section>
+        <p class="today-foot">V2 REVISION · 数据为设计示例</p>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-tabbar" aria-label="底部导航">
+    <a class="mobile-tab" href="today.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span>今天</span></a>
+    <a class="mobile-tab" href="#reading" data-stub><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg><span>阅读</span></a>
+    <a class="mobile-tab" href="#library" data-stub><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span>词库</span></a>
+    <a class="mobile-tab" href="#progress" data-stub><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>进度</span></a>
+    <a class="mobile-tab" href="settings-states.html"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>设置</span></a>
+  </nav>
+</body>
+</html>

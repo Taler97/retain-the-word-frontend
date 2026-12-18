@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Retain / 留住 v2 视觉评审板：方向、颜色、字体与十一屏静态稿。">
+  <title>留住 · v2 视觉评审板</title>
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231b1f1c'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23fbfaf6'%3E%E7%95%99%3C/text%3E%3C/svg%3E">
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 68px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.7 var(--font-ui); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    ::selection { background: var(--accent-pale); color: var(--ink); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .shell { width: min(1320px, calc(100% - 96px)); margin-inline: auto; }
+    .mono { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .eyebrow { margin: 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: .15em; text-transform: uppercase; color: var(--accent-strong); }
+    .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; padding: 13px 0; background: var(--paper); border-bottom: 1px solid var(--rule); }
+    .topbar .shell { display: flex; align-items: center; gap: 24px; }
+    .topbar .brand { font-family: var(--font-display); font-size: 22px; text-decoration: none; letter-spacing: -.02em; }
+    .topbar .vol { margin-right: auto; color: var(--ink-3); }
+    .topbar nav { display: flex; align-items: center; gap: 28px; font-size: 13px; }
+    .topbar nav a { text-decoration: none; color: var(--ink-2); }
+    .topbar nav a:hover { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 4px; }
+    .topbar .proto-link { color: var(--sheet); background: var(--ink); padding: 8px 13px; border-radius: var(--r-xs); }
+    .topbar .proto-link:hover { background: var(--accent-strong); color: var(--sheet); text-decoration: none; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(250px, .62fr); gap: 72px; align-items: end; padding-block: 92px 74px; border-bottom: 1px solid var(--ink); }
+    .hero h1 { margin: 22px 0 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(64px, 10.5vw, 152px); line-height: .91; letter-spacing: -.055em; }
+    .hero h1 em { display: inline-block; font-style: normal; color: var(--accent); font-weight: 400; }
+    .hero-aside { align-self: end; padding-bottom: 10px; }
+    .hero-aside .lede { margin: 0 0 28px; font-family: var(--font-display); font-size: clamp(19px, 1.75vw, 25px); line-height: 1.68; letter-spacing: -.005em; }
+    .hero-aside .lede b { font-weight: 600; color: var(--accent-strong); }
+    .hero-aside .side-note { margin: 0; padding-top: 18px; border-top: 1px solid var(--rule-strong); color: var(--ink-2); font-size: 13px; }
+    .section { padding-block: 78px 86px; border-bottom: 1px solid var(--rule-strong); }
+    .section-intro { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, .78fr); gap: 72px; align-items: end; margin-bottom: 54px; }
+    .section-intro h2 { margin: 14px 0 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(34px, 4.4vw, 64px); line-height: 1.13; letter-spacing: -.035em; }
+    .section-intro p:last-child { margin: 0; color: var(--ink-2); font-size: 15px; line-height: 1.9; max-width: 35em; }
+    .principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
+    .principle { padding: 24px 34px 4px 0; }
+    .principle + .principle { padding-left: 34px; border-left: 1px solid var(--rule-strong); }
+    .principle .num { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: var(--accent); }
+    .principle h3 { margin: 2px 0 8px; font-family: var(--font-display); font-weight: 500; font-size: 31px; letter-spacing: -.02em; }
+    .principle p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.9; max-width: 28em; }
+    .board-label { display: flex; align-items: baseline; gap: 14px; margin: 62px 0 22px; }
+    .board-label .cn { font-family: var(--font-display); font-size: 23px; font-weight: 500; }
+    .board-label .hint { margin-left: auto; color: var(--ink-3); font-size: 12px; }
+    .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--rule-strong); border-left: 1px solid var(--rule-strong); }
+    .swatch { border-right: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); background: var(--sheet); }
+    .swatch i { display: block; height: 70px; border-bottom: 1px solid var(--rule-strong); }
+    .swatch p { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; padding: 9px 12px 11px; }
+    .swatch b { font-size: 12px; font-weight: 500; }
+    .swatch code { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+    .type-board { display: grid; grid-template-columns: 1.05fr .95fr 1fr .82fr; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
+    .type-item { min-height: 172px; padding: 15px 24px 22px 0; display: flex; flex-direction: column; }
+    .type-item + .type-item { padding-left: 24px; border-left: 1px solid var(--rule); }
+    .type-item .type-label { color: var(--ink-3); font-family: var(--font-mono); font-size: 11px; letter-spacing: .09em; text-transform: uppercase; }
+    .type-item .sample { margin: auto 0 0; }
+    .type-display { font-family: var(--font-display); font-size: 42px; line-height: 1.03; letter-spacing: -.03em; }
+    .type-reading { font-family: "Noto Serif SC", serif; font-size: 37px; font-weight: 500; line-height: 1.28; letter-spacing: -.03em; }
+    .type-ui { font-family: var(--font-ui); font-size: 24px; font-weight: 500; line-height: 1.45; letter-spacing: -.02em; }
+    .type-mono { font-family: var(--font-mono); font-size: 14px; line-height: 1.85; letter-spacing: .07em; }
+    .type-mono small { display: block; color: var(--ink-3); font-size: 11px; letter-spacing: .13em; }
+    .type-note { margin: 12px 0 0; color: var(--ink-3); font-size: 12px; }
+    .screen-index { display: flex; flex-wrap: wrap; gap: 0 22px; row-gap: 10px; margin: 0; padding: 19px 0; border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); }
+    .screen-index a { text-decoration: none; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+    .screen-index a span { font-family: var(--font-mono); font-size: 11px; color: var(--accent-strong); margin-right: 3px; }
+    .screen-index a:hover { color: var(--accent-strong); text-decoration: underline; text-underline-offset: 4px; }
+    .screen-card { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 54px; padding-block: 62px; border-bottom: 1px solid var(--rule-strong); }
+    .screen-copy { align-self: start; }
+    .screen-folio { margin: 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: var(--ink-3); }
+    .screen-folio span { color: var(--accent-strong); }
+    .screen-copy h2 { margin: 4px 0 15px; font-family: var(--font-display); font-weight: 500; font-size: 37px; line-height: 1.22; letter-spacing: -.025em; }
+    .blurb { margin: 0 0 24px; color: var(--ink-2); font-size: 14px; line-height: 1.88; }
+    .open-link { display: inline-block; border-bottom: 1.5px solid var(--accent); padding-bottom: 3px; text-decoration: none; color: var(--accent-strong); font-size: 13px; font-weight: 500; }
+    .open-link:hover { background: var(--accent-soft); }
+    .screen-shots { display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 22px; align-items: start; min-width: 0; }
+    .shot { display: block; min-width: 0; text-decoration: none; border: 1px solid var(--rule-strong); background: var(--sheet); transition: border-color var(--t-fast) var(--ease); }
+    .shot:hover { border-color: var(--accent); }
+    .shot img { display: block; width: 100%; height: auto; }
+    .shot--mobile img { aspect-ratio: 390 / 844; object-fit: cover; object-position: top; }
+    .shot-caption { display: flex; justify-content: space-between; gap: 6px; padding: 7px 10px 8px; border-top: 1px solid var(--rule); color: var(--ink-3); font-family: var(--font-mono); font-size: 11px; letter-spacing: .02em; line-height: 1.4; }
+    .shot--mobile .shot-caption { display: block; }
+    .shot--mobile .shot-caption span:last-child { display: block; margin-top: 2px; color: var(--accent-strong); }
+    .footer { padding-block: 48px 62px; }
+    .footer .shell { display: flex; justify-content: space-between; gap: 36px; align-items: flex-end; flex-wrap: wrap; }
+    .footer .mark { margin: 0; font-family: var(--font-display); font-size: 31px; letter-spacing: -.02em; }
+    .footer p { margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.85; }
+    .footer a { color: var(--accent-strong); text-underline-offset: 3px; }
+    @media (max-width: 1000px) {
+      .hero { grid-template-columns: 1fr; gap: 34px; padding-block: 68px 56px; }
+      .hero-aside { max-width: 36em; }
+      .section-intro { grid-template-columns: 1fr; gap: 20px; }
+      .screen-card { grid-template-columns: 210px minmax(0, 1fr); gap: 34px; }
+      .screen-shots { grid-template-columns: minmax(0, 1fr) 118px; gap: 14px; }
+      .type-board { grid-template-columns: 1fr 1fr; }
+      .type-item:nth-child(3) { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
+      .type-item:nth-child(4) { border-top: 1px solid var(--rule); }
+      .swatches { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .topbar nav a:not(.proto-link) { display: none; }
+    }
+    @media (max-width: 720px) {
+      .shell { width: min(1320px, calc(100% - 40px)); }
+      .topbar .vol { display: none; }
+      .topbar .brand { margin-right: auto; }
+      .hero h1 { font-size: clamp(58px, 19vw, 92px); }
+      .hero-aside .lede { font-size: 18px; }
+      .section { padding-block: 52px 56px; }
+      .section-intro { margin-bottom: 36px; }
+      .principles { grid-template-columns: 1fr; }
+      .principle { padding: 20px 0 22px; }
+      .principle + .principle { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+      .board-label .hint { display: none; }
+      .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .type-board { grid-template-columns: 1fr; }
+      .type-item { min-height: 150px; }
+      .type-item + .type-item, .type-item:nth-child(3) { border-left: 0; border-top: 1px solid var(--rule); padding-left: 0; }
+      .screen-card { grid-template-columns: 1fr; gap: 22px; padding-block: 36px; }
+      .screen-copy h2 { margin-bottom: 8px; }
+      .blurb { margin-bottom: 14px; }
+      .screen-shots { grid-template-columns: minmax(0, 1fr) 92px; gap: 10px; }
+      .shot-caption { font-size: 11px; padding-inline: 7px; }
+    }
+    @media (max-width: 390px) {
+      .shell { width: calc(100% - 32px); }
+      .topbar { gap: 12px; }
+      .topbar .shell { gap: 12px; }
+      .topbar nav { gap: 10px; }
+      .hero h1 { letter-spacing: -.06em; }
+      .swatch code { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="./index.html?screen=today">留住</a>
+      <span class="vol mono">RETAIN THE WORD · VISUAL REVIEW 02</span>
+      <nav aria-label="评审板导航">
+        <a href="#marks">方向与色板</a>
+        <a href="#screens">十一屏</a>
+        <a class="proto-link" href="./index.html?screen=today">打开交互原型 ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">RETAIN THE WORD · V2 · 视觉评审板</p>
+        <h1 id="hero-title">读到的，<br><em>留下来。</em></h1>
+      </div>
+      <div class="hero-aside">
+        <p class="lede">这不是又一次换皮。我们从纸的叠层里走出来，留下一张<b>卡片目录</b>：更多的留白，更少的边框，一枚只落在重要地方的图书馆蓝。</p>
+        <p class="side-note">11 屏 · 桌面 1440 / 手机 390 实际渲染<br>下方每张图都可以点开看原尺寸。</p>
+      </div>
+    </section>
+
+    <section class="section shell" id="marks" aria-labelledby="marks-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">THE DIRECTION</p>
+          <h2 id="marks-title">一张卡片目录，<br>不是一块仪表盘。</h2>
+        </div>
+        <p>把层级交还给字号、留白和细线。纸面不用阴影堆高，颜色不替意思说话。每个页面有一个明确的阅读顺序；操作看起来就像一张可以抽出来的索引卡，安静、确凿、不解释自己。</p>
+      </div>
+      <div class="principles">
+        <article class="principle"><span class="num">01</span><h3>纸</h3><p>暖灰的未涂布卡纸，浅色纸面只比纸底亮一点。没有纹理、渐变和发光；层次来自间距与一根 1px 的细线。</p></article>
+        <article class="principle"><span class="num">02</span><h3>页边</h3><p>正文永远有宽度限制，批注拥有自己的位置。卡片可以宽，但句子不拉满；标题字距收紧，说明文字放轻。</p></article>
+        <article class="principle"><span class="num">03</span><h3>蓝铅笔</h3><p>唯一的强调色是图书馆蓝，只给链接、当前状态与进度。成功和危险各有语义色；布封面是物件，不是界面。</p></article>
+      </div>
+      <div class="board-label"><span class="eyebrow">PALETTE</span><span class="cn">色板</span><span class="hint">浅色为主 · 颜色只做一件事</span></div>
+      <div class="swatches">
+        <div class="swatch"><i style="background:var(--paper)"></i><p><b>纸底</b><code>#F2F1EC</code></p></div>
+        <div class="swatch"><i style="background:var(--sheet)"></i><p><b>纸面</b><code>#FBFAF6</code></p></div>
+        <div class="swatch"><i style="background:var(--ink)"></i><p><b>主墨</b><code>#1B1F1C</code></p></div>
+        <div class="swatch"><i style="background:var(--ink-3)"></i><p><b>次墨</b><code>#646B65</code></p></div>
+        <div class="swatch"><i style="background:var(--rule)"></i><p><b>细线</b><code>#DCD9D0</code></p></div>
+        <div class="swatch"><i style="background:var(--accent)"></i><p><b>图书馆蓝</b><code>#235679</code></p></div>
+        <div class="swatch"><i style="background:var(--accent-soft)"></i><p><b>蓝洗色</b><code>#E3EDF3</code></p></div>
+        <div class="swatch"><i style="background:var(--success)"></i><p><b>已学会</b><code>#2F614B</code></p></div>
+        <div class="swatch"><i style="background:var(--danger)"></i><p><b>谨慎操作</b><code>#9E3F30</code></p></div>
+        <div class="swatch"><i style="background:var(--cover-forest)"></i><p><b>森林布封</b><code>#234139</code></p></div>
+        <div class="swatch"><i style="background:var(--cover-ochre)"></i><p><b>赭石布封</b><code>#8A6337</code></p></div>
+        <div class="swatch"><i style="background:var(--cover-slate)"></i><p><b>板岩布封</b><code>#2E485D</code></p></div>
+      </div>
+      <div class="board-label"><span class="eyebrow">TYPE</span><span class="cn">四种字体，各司其职</span></div>
+      <div class="type-board">
+        <div class="type-item"><span class="type-label">Display / Newsreader</span><p class="sample type-display">Words we meet should not pass us by.</p></div>
+        <div class="type-item"><span class="type-label">Reading / Noto Serif SC</span><p class="sample type-reading">读到的，<br>留下来。</p></div>
+        <div class="type-item"><span class="type-label">Interface / Noto Sans SC</span><p class="sample type-ui">先读长句，<br>再见单词。</p></div>
+        <div class="type-item"><span class="type-label">Folio / IBM Plex Mono</span><p class="sample type-mono">RETAIN THE WORD<br>NO. 02 — SOCRATES<br><small>VOL. 02 · 2026</small></p></div>
+      </div>
+      <p class="type-note">拉丁标题、中文衬线、界面与编号各用一层。字库按当前稿件子集化；没有外部字体请求。</p>
+    </section>
+
+    <section class="section shell" id="screens" aria-labelledby="screens-title">
+      <div class="section-intro">
+        <div>
+          <p class="eyebrow">THE ELEVEN SCREENS</p>
+          <h2 id="screens-title">十一屏，<br>一眼看完。</h2>
+        </div>
+        <p>点一张图看原尺寸。桌面是整页；手机先给你首屏，点开可看全高。想切屏、筛选、评分或保存设置，去 <a href="./index.html?screen=today">交互原型</a>。所有内容仍是示例数据。</p>
+      </div>
+      <nav class="screen-index" aria-label="画面索引">
+        <a href="#screen-today"><span>01</span> 今天</a>
+        <a href="#screen-read"><span>02</span> 阅读</a>
+        <a href="#screen-word"><span>03</span> 词条</a>
+        <a href="#screen-notebook"><span>04</span> 生词本</a>
+        <a href="#screen-books"><span>05</span> 词书</a>
+        <a href="#screen-progress"><span>06</span> 学习进度</a>
+        <a href="#screen-settings"><span>07</span> 设置</a>
+        <a href="#screen-review"><span>08</span> 复习</a>
+        <a href="#screen-new"><span>09</span> 新词</a>
+        <a href="#screen-reader"><span>10</span> 精读画布</a>
+        <a href="#screen-auth"><span>11</span> 登录</a>
+      </nav>
+      <div class="screen-list">
+      <article class="screen-card" id="screen-today">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>01</span> / TODAY</p>
+          <h2>今天</h2>
+          <p class="blurb">今天不是一块仪表盘。两句问候之后，只有两件事：该复习的词，和值得现在认识的新词。</p>
+          <a class="open-link" href="./index.html?screen=today">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/today-desktop.png">
+            <img src="./shots/today-desktop.png" width="1440" height="1000" alt="今天 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/today-mobile.png">
+            <img src="./shots/today-mobile.png" width="390" height="844" alt="今天 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-read">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>02</span> / READ</p>
+          <h2>阅读</h2>
+          <p class="blurb">一张主推的阅读券，下面是一列安静的书架。难度、词数与新词率都在选之前说清楚。</p>
+          <a class="open-link" href="./index.html?screen=read">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/read-desktop.png">
+            <img src="./shots/read-desktop.png" width="1440" height="1000" alt="阅读 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/read-mobile.png">
+            <img src="./shots/read-mobile.png" width="390" height="844" alt="阅读 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-word">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>03</span> / WORD</p>
+          <h2>词条</h2>
+          <p class="blurb">一页双栏词典纸：左边是词义与例句，右边是词根、词族与它遇见的地方。</p>
+          <a class="open-link" href="./index.html?screen=word">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/word-desktop.png">
+            <img src="./shots/word-desktop.png" width="1440" height="1116" alt="词条 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/word-mobile.png">
+            <img src="./shots/word-mobile.png" width="390" height="844" alt="词条 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-notebook">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>04</span> / NOTEBOOK</p>
+          <h2>生词本</h2>
+          <p class="blurb">按来源筛选的收藏夹。它把边界写在明处：加入生词本不会改变复习计划。</p>
+          <a class="open-link" href="./index.html?screen=notebook">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/notebook-desktop.png">
+            <img src="./shots/notebook-desktop.png" width="1440" height="1000" alt="生词本 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/notebook-mobile.png">
+            <img src="./shots/notebook-mobile.png" width="390" height="844" alt="生词本 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-books">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>05</span> / BOOKS</p>
+          <h2>词书</h2>
+          <p class="blurb">布面书封把三本词书分开。进度用细线标在书脊上，当前词书只有一个。</p>
+          <a class="open-link" href="./index.html?screen=books">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/books-desktop.png">
+            <img src="./shots/books-desktop.png" width="1440" height="1000" alt="词书 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/books-mobile.png">
+            <img src="./shots/books-mobile.png" width="390" height="844" alt="词书 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-progress">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>06</span> / PROGRESS</p>
+          <h2>学习进度</h2>
+          <p class="blurb">30 天的新学与复习叠成柱，下面是一条掌握度分布。图例、单位与示例性质都在。</p>
+          <a class="open-link" href="./index.html?screen=progress">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/progress-desktop.png">
+            <img src="./shots/progress-desktop.png" width="1440" height="1000" alt="学习进度 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/progress-mobile.png">
+            <img src="./shots/progress-mobile.png" width="390" height="844" alt="学习进度 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-settings">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>07</span> / SETTINGS</p>
+          <h2>设置</h2>
+          <p class="blurb">每日新词、学习提示与账户操作收在一张设置纸里。右侧常驻的保存笺只提交动过的字段。</p>
+          <a class="open-link" href="./index.html?screen=settings">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/settings-desktop.png">
+            <img src="./shots/settings-desktop.png" width="1440" height="1211" alt="设置 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/settings-mobile.png">
+            <img src="./shots/settings-mobile.png" width="390" height="844" alt="设置 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-review">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>08</span> / REVIEW</p>
+          <h2>复习</h2>
+          <p class="blurb">专注模式下只显示一个词。四档自评排在卡片下沿，提示文字在提交前保持克制。</p>
+          <a class="open-link" href="./index.html?screen=review">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/review-desktop.png">
+            <img src="./shots/review-desktop.png" width="1440" height="1000" alt="复习 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/review-mobile.png">
+            <img src="./shots/review-mobile.png" width="390" height="844" alt="复习 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-new">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>09</span> / NEW</p>
+          <h2>新词</h2>
+          <p class="blurb">初识一个词，先猜一次，再看答案。三档自评；一次只做一个决定。</p>
+          <a class="open-link" href="./index.html?screen=new">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/new-desktop.png">
+            <img src="./shots/new-desktop.png" width="1440" height="1000" alt="新词 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/new-mobile.png">
+            <img src="./shots/new-mobile.png" width="390" height="844" alt="新词 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-reader">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>10</span> / READER</p>
+          <h2>精读画布</h2>
+          <p class="blurb">左侧工具，中间文章，右侧查词与三张页边批注。阅读器没有周边导航，只有这一篇。</p>
+          <a class="open-link" href="./index.html?screen=reader">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/reader-desktop.png">
+            <img src="./shots/reader-desktop.png" width="1440" height="1004" alt="精读画布 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/reader-mobile.png">
+            <img src="./shots/reader-mobile.png" width="390" height="844" alt="精读画布 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      <article class="screen-card" id="screen-auth">
+        <div class="screen-copy">
+          <p class="screen-folio"><span>11</span> / AUTH</p>
+          <h2>登录</h2>
+          <p class="blurb">左边先给你一个词和一句引语，右边才是表单。登录也可以安静得像翻开一本书。</p>
+          <a class="open-link" href="./index.html?screen=auth">打开这屏 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="screen-shots">
+          <a class="shot shot--desktop" href="./shots/auth-desktop.png">
+            <img src="./shots/auth-desktop.png" width="1440" height="1000" alt="登录 · 桌面全页截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>DESKTOP · 1440</span><span>全页 ↗</span></span>
+          </a>
+          <a class="shot shot--mobile" href="./shots/auth-mobile.png">
+            <img src="./shots/auth-mobile.png" width="390" height="844" alt="登录 · 手机首屏截图" loading="lazy" decoding="async">
+            <span class="shot-caption"><span>MOBILE · 390</span><span>首屏 ↗</span></span>
+          </a>
+        </div>
+      </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">
+      <div><p class="eyebrow">RETAIN THE WORD</p><p class="mark">读到的，留下来。</p></div>
+      <p>视觉设计稿 v2 · 示例数据 · 不连接后端 · 不含真实进度。<br><a href="./index.html?screen=today">交互原型</a> · <a href="../preview.html">对照 v0.1 旧稿</a> · <a href="../../README.md">仓库说明</a></p>
+    </div>
+  </footer>
+</body>
+</html>

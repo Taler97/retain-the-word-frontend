@@ -1,0 +1,12 @@
+{
+  "name": "retain-the-word-v2-app",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Retain / 留住 v2 — API-backed learning frontend",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check app/main.js && node --check server.mjs"
+  }
+}

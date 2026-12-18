@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="留住 v2 修订画布 — 设置保存：只在服务器确认后说已保存；失败保留更改，未保存时拦住离开。">
+  <title>设置 · 保存状态 · 留住 v2 修订</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../v2/tokens.css">
+  <link rel="stylesheet" href="./screen.css">
+  <link rel="stylesheet" href="./settings-states.css">
+  <script src="./settings-states.js" defer></script>
+</head>
+<body class="settings-page" data-save-state="clean">
+  <a class="skip-link" href="#settings-main">跳到设置</a>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  </svg>
+
+  <div class="settings-shell">
+    <a class="back-link" href="today.html" id="back-link"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>回到今天</a>
+
+    <header class="settings-head">
+      <p class="folio">SETTINGS · 学习偏好</p>
+      <h1 class="settings-title" id="settings-title">设置</h1>
+      <p class="settings-lede">把每天的负担，定在一个能坚持下来的量。改动不会自动保存。</p>
+    </header>
+
+    <main id="settings-main" class="settings-main" aria-labelledby="settings-title">
+      <form id="settings-form" novalidate>
+        <section class="settings-card" aria-labelledby="settings-card-title">
+          <header class="settings-card-head">
+            <h2 id="settings-card-title">学习节奏</h2>
+            <p>只影响之后生成的学习计划，已经排好的复习不会改变。</p>
+          </header>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <label class="setting-name" for="daily-new">每日新词</label>
+              <p class="setting-help" id="daily-new-help">每天安排的新词数量，不含复习。范围 5–100 个。</p>
+            </div>
+            <div class="stepper" role="group" aria-label="每日新词数量">
+              <button class="stepper-btn" type="button" data-step="-1" aria-label="减少每日新词数量">−</button>
+              <input class="stepper-input" id="daily-new" name="daily-new" type="number" inputmode="numeric" min="5" max="100" step="1" value="20" aria-describedby="daily-new-help">
+              <span class="stepper-unit">个</span>
+              <button class="stepper-btn" type="button" data-step="1" aria-label="增加每日新词数量">+</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-copy">
+              <p class="setting-name" id="highlight-title">阅读时高亮生词</p>
+              <p class="setting-help" id="highlight-help">在文章中给可复习的词加下划线。轻点生词，仍然可以查看释义。</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="highlight" aria-labelledby="highlight-title" aria-describedby="highlight-help" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-value" id="highlight-value" aria-hidden="true">开</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="save-area" id="save-area" aria-labelledby="save-area-title">
+          <div class="save-copy">
+            <p class="save-eyebrow" id="save-area-title">SAVE · 保存</p>
+            <p class="save-headline" id="save-headline" tabindex="-1"><span class="save-dot" aria-hidden="true"></span><span id="save-headline-text">已保存</span></p>
+            <p class="save-detail" id="save-detail">当前生效：每日新词 20 个 · 高亮生词 开</p>
+            <p class="save-error" id="save-error" role="alert" hidden></p>
+            <p class="save-rule" id="save-rule">改完先确认，点「保存更改」才会生效。</p>
+          </div>
+          <div class="save-actions">
+            <button class="button-quiet" type="button" id="discard" hidden>放弃更改</button>
+            <button class="button-primary" type="submit" id="save" disabled>保存更改</button>
+          </div>
+        </section>
+      </form>
+      <p class="settings-foot">V2 REVISION · 设置保存状态稿 · 数据为设计示例</p>
+    </main>
+  </div>
+
+  <dialog class="leave-dialog" id="leave-dialog" aria-labelledby="leave-title" aria-describedby="leave-desc">
+    <div class="leave-dialog-body">
+      <p class="folio">UNSAVED CHANGES</p>
+      <h2 id="leave-title">有尚未保存的更改</h2>
+      <p id="leave-desc">离开后，这次的修改不会生效。你仍然可以留在这里保存。</p>
+      <div class="leave-dialog-actions">
+        <button class="button-quiet" type="button" id="stay">留在这里</button>
+        <button class="button-danger" type="button" id="leave">放弃更改并离开</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
