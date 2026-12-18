@@ -1759,11 +1759,11 @@ const STUDY_STAGE_COPY = {
   },
   first_recall: {
     kind: 'FIRST RECALL · 第一次回忆',
-    note: '新词回忆 · 第一次凭记忆作答',
+    note: '',
     aria: '新词回忆卡',
-    prompt: '刚才见过这个词，还记得它的意思吗？<br>先在心里回想，再看释义。',
+    prompt: '',
     answerHint: '看完释义后，按第一反应给这次回忆评分。',
-    footnote: '第一次回忆只有三档：重来、困难、良好。提交后会由服务端安排下一次复习。'
+    footnote: ''
   }
 };
 
@@ -1935,7 +1935,7 @@ function studyCardMarkup(st) {
   var html = [];
   html.push(studyTopMarkup(view, true));
   html.push('<article class="study-card" aria-label="' + meta.aria + '" aria-busy="' + (st.busy ? 'true' : 'false') + '">');
-  html.push('<header class="study-meta"><p class="study-kind">' + meta.kind + '</p><span class="study-meta-note">' + meta.note + '</span></header>');
+  html.push('<header class="study-meta"><p class="study-kind">' + meta.kind + '</p>' + (meta.note ? '<span class="study-meta-note">' + meta.note + '</span>' : '') + '</header>');
   html.push('<div class="study-body' + (quizMode ? ' study-body--quiz' : '') + '">');
   html.push('<div class="study-word' + (String(lemma).length > 14 ? ' study-word--long' : '') + '">');
   html.push('<h1>' + esc(lemma) + '</h1>');
@@ -1944,7 +1944,7 @@ function studyCardMarkup(st) {
   if (phon) html.push('<span>' + esc(phon) + '</span>');
   html.push('<button class="audio-btn" type="button" data-speak="' + esc(lemma) + '" aria-label="播放 ' + esc(lemma) + ' 发音">' + icon('volume') + '</button>');
   html.push('</div>');
-  html.push('<p class="study-prompt">' + prompt + '</p>');
+  if (prompt) html.push('<p class="study-prompt">' + prompt + '</p>');
   html.push('</div>');
   if (quizMode && !quizAnswered) {
     html.push('<div class="study-answer study-answer--quiz">');
@@ -1995,7 +1995,7 @@ function studyCardMarkup(st) {
     var quizStatus = quiz ? '从四个释义里选一个。选完后可以核对释义和例句，再去第一次回忆。' : '正在准备四个释义选项…';
     html.push('<div class="study-submit-row"><p class="selection-status" aria-live="polite">' + quizStatus + '</p></div>');
   } else if (!revealed) {
-    html.push('<div class="study-reveal-row"><button class="btn btn--primary study-reveal" type="button" data-study-action="reveal">显示释义</button><span class="study-reveal-hint">先在心里回想片刻，再看答案。</span></div>');
+    html.push('<div class="study-reveal-row"><button class="btn btn--primary study-reveal" type="button" data-study-action="reveal">显示释义</button></div>');
   } else if (isLearn) {
     var learnStatus = quizMode
       ? (quizChoice === quiz.correctIndex ? '答对了，读一遍释义和例句，再去第一次回忆。' : '没关系，读一遍正确答案和例句，再去第一次回忆。')
@@ -2019,7 +2019,8 @@ function studyCardMarkup(st) {
     html.push('</div>');
   }
   html.push('</article>');
-  html.push('<p class="study-footnote">' + (quizMode ? meta.quizFootnote : meta.footnote) + '</p>');
+  var footnote = quizMode ? meta.quizFootnote : meta.footnote;
+  if (footnote) html.push('<p class="study-footnote">' + footnote + '</p>');
   return html.join('');
 }
 function studyResultMarkup(st) {

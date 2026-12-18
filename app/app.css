@@ -13,7 +13,6 @@ button.text-link, .auth-register-button { padding: 0; border: 0; background: non
 .study-form-hint { margin-top: 10px; padding: 7px 10px; width: fit-content; border: 1px dashed var(--rule); border-radius: 6px; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
 .study-reveal-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .study-reveal { min-width: 128px; }
-.study-reveal-hint { font-size: 12px; color: var(--ink-3); }
 .study-submit-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .selection-status { flex: 1 1 190px; font-size: 12px; line-height: 1.6; color: var(--ink-3); }
 .study-submit { flex: none; min-width: 148px; }
