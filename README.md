@@ -7,7 +7,7 @@
 ## 入口与路由
 
 - 生产入口：`/app/today`；未登录会跳到 `/app/login`，登录后回到原目标。
-- 页面：`/app/login`、`/app/today`、`/app/read`、`/app/review`（`/app/new` 同义）、`/app/word?word_id=...`、`/app/notebook`、`/app/books`、`/app/progress`、`/app/settings`。
+- 页面：`/app/login`、`/app/today`、`/app/read`、`/app/review`（`/app/new` 同义）、`/app/quick-known`、`/app/word?word_id=...`、`/app/notebook`、`/app/books`、`/app/progress`、`/app/settings`。
 - 文章打开 `/reader/articles/<article_uid>`，由独立 Reader SPA 渲染。
 - 无扩展名的路径由服务端回退到 `app/index.html`；资源相对 `/app/` 提供。
 
@@ -15,14 +15,15 @@
 
 - **账户**：`POST /auth/login`、`POST /auth/register`（邮箱、8–128 密码、可选昵称）、`POST /auth/refresh`、`GET /auth/me`；「记住我」把会话放 localStorage，否则放 sessionStorage；401 时自动刷新一次，失败回登录页。打开 Reader 时把 access token 和用户摘要写入 sessionStorage 的 `retain_reader.access_token` / `retain_reader.user`；Reader 的登录态也可反向供本应用采用。
 - **今天**：`GET /srs/today` 只读查看计划，不会因为打开页面就建计划；同时读取设置、streak、`/stats/today`、当前词书和一篇推荐。没有计划时按 `daily_remember_limit` 显示今日名额。
-- **学习**：从今日进入 `POST /srs/study/enter`，按 `current_head`（响应字段 `word_id`，提交时作为 `word_uid`）走 学习 → 第一次回忆 → 到期复习。学习卡调用 `learn-complete`；第一次回忆仅 `again / hard / good`，复习有四档。每次写操作带 canonical UUID 的 `operation_id`；409 / 10002 重新进入最新队列，503 / 90002 或断网时保留同一操作编号供重试。结果、下次复习日期、完成页和 remembered 进度来自服务端响应。
-- **新词四选一（2026-12-18）**：仅 `learn` 阶段、取到词条后，用 `GET /words/search?q=…` 的同场词条生成三个不重复的中文释义干扰项，与 `senses[0].zh` 组成 A–D 选项（答案位置按词确定，刷新不变）。作答前不显示词性、释义或例句；点选后锁定，标出正确/所选，给出反馈并展示释义和例句，再点「学完了，开始回忆」调用 `learn-complete` 进入第一次回忆。四选一只帮助认识新词，不计分，不改变 `grade` 契约。候选不足或搜索失败时退回原来的读词卡。`first_recall` 仍只有三档自评、`review` 仍只有四档自评，两者均不显示选择题。
+- **今日学习**：进入 `/app/review` 时先读 `GET /srs/today`，没有当天计划才 `POST /srs/study/enter`。每张单词卡展示「秒了 / 不认识 / 认识」三选一：点击后用 `performance.now()` 计算 `elapsed_ms`（上限 10000）并提交 `{word_uid, choice, elapsed_ms, operation_id}`，不向服务端回传 rating。10 秒到点只停表、不自动提交，三个选项仍可点。answer 成功前「下一个」不可用；网络错误 / 503 会锁定已选 payload，重试用同一个 `operation_id`。`POST /srs/study/next` 只带 `{word_uid}`，从不计入或触发计算；结果、完成页进度与当前词条均以服务端响应为准。409 / 10002 会重新进入最新队列。
+- **词条详情**：answer 成功后进入同词的详情页（释义、例句、词形与词根、近反义词），并读取 `GET /words/{id}`；字段缺失显示「暂无」。刷新时 `current_head.phase === detail` 直接回到详情页，不再计时。详情加载失败或 404 不会撤销已接受的答案：仍可「下一个」，重试只重读词条。停在详情页时进度计入 `answered_count`，`next` 之后进入下一个词或完成页。
+- **秒了与秒杀名单**：所有词都有「秒了」选项。服务端会将它永久移出学习和复习，仍计当天完成；`/app/quick-known` 用 `GET /srs/quick-known?page=&page_size=` 分页展示词条、词性、释义和秒了时间，有加载失败、空态与越界页提示，不提供恢复入口。今日页也显示秒杀名单总数。
 - **阅读列表**：`GET /read/articles` 分页、排序（推荐 / 最新）与难度筛选，主内容来自服务端；每篇进入 Reader。
 - **词条与生词本**：`GET /words/{id}` 的真实释义、例句、词形、关系与 `GET /srs/state/{id}` 掌握状态；`/srs/notebook` 分页按来源筛选，词条页可加入或移出生词本（`source: manual`）。移除前会确认，不再有本地「5 秒撤销」。
 - **词书**：`GET /srs/books`、`POST /srs/books/{id}/join`。切换当前词书前用对话框确认；已有词与今天已生成的学习计划保留。
 - **进度**：`/stats/today` 的日指标加 `/stats/learning/curve?days=30` 的 30 日曲线与掌握分布。`correct_rate` 是 0–1 的数，空值显示为 「—」而不是 0；所有请求带 `X-User-TZ`。
-- **设置**：`GET/PUT /users/me/settings`；每日新词数滑块 5–50（步长 1）、自动弹出和学习提示开关按差异保存；保存成功 / 失败 / 重试有明确状态。学习提示开关仅保存 `hint_enabled`；契约尚未定义 l1–l3 的提示文案，因此页面不假装提供三档提示，grade 不传 `hint_level`（后端默认 none）。
-- **统计口径**：新学 / 复习 / 正确率 / streak 来自 SRS v2 `study_attempts`；都随时间与日期筛选查询，不在浏览器伪装。
+- **设置**：`GET/PUT /users/me/settings`；每日任务词数滑块（`daily_remember_limit`，5–50，步长 1）、自动弹出和学习提示开关按差异保存；保存成功 / 失败 / 重试有明确状态。词数只影响之后生成的计划，不改写已生成的今日计划。学习提示开关仅保存 `hint_enabled`；契约尚未定义 l1–l3 的提示文案，因此页面不提供三档提示。
+- **统计口径**：新学 / 复习 / 正确率 / streak 来自 SRS `study_attempts`；都随时间与日期筛选查询，不在浏览器伪装。
 
 ## 本地运行
 
@@ -41,12 +42,12 @@ node server.mjs
 
 - 将 `app/index.html`、`main.js`、`app.css`、`styles.css`、`tokens.css`、`fonts/` 放到 `/opt/app/`；`app/data.js` 是早期本地演示的遗留数据，不被加载，也不要打进发布包。
 - 网关需要 `/app/` 的 SPA 回退（找不到文件回 `/app/index.html`）、`/reader/` 与后端 API 同源反代；参考配置在后端仓库的 `deploy/gateway/nginx.conf`。当前配置在 `/app/` 上加 CSP 等响应头，并允许 `style-src 'unsafe-inline'` 与自托管字体 / data 图片。
-- 部署依赖后端的 SRS v2、user `daily_remember_limit`、stats `study_attempts` 导出和阅读画布；如果 `stats-service` 的客户端没有 `srs:attempts:export` scope，进度页会收到 403。语法 parse 还需在 read-service 的受保护 env 配置 `GRAMMAR_LLM_API_KEY`；没有 key 时只有该接口返回 `502 / 90004`，不是前端故障。
+- 部署依赖后端统一学习流程 v3（`/srs/study/answer`、`/srs/study/next`、`GET /srs/quick-known` 与 `/train/fsrs/compute-batch`）、user `daily_remember_limit`、stats `study_attempts` 导出和阅读画布；如果 `stats-service` 的客户端没有 `srs:attempts:export` scope，进度页会收到 403。语法 parse 还需在 read-service 的受保护 env 配置 `GRAMMAR_LLM_API_KEY`；没有 key 时只有该接口返回 `502 / 90004`，不是前端故障。
 
 ## 文件
 
 ```text
-app/index.html        登录与 9 个应用屏的静态骨架（数据由 JS 载入）
+app/index.html        登录与应用屏的静态骨架（数据由 JS 载入）
 app/main.js           路由、API 客户端、学习状态机与各页渲染
 app/app.css           后加的状态、对话框、加载、学习结果与错误样式
 app/styles.css        v2 原视觉与响应式基线
@@ -62,6 +63,6 @@ app/data.js           旧本地演示数据，当前未引用，生产不分发
 
 ## 验证与已知边界
 
-2026-12-18 在生产网关后用一次性账号走通：注册 / 登录 / 刷新恢复、新账号无计划与无词书状态、选 CET4 并设每日 5 词、5 次 `learn-complete` 后依次首次回忆与 grade、结果与完成页、Today / Progress 同步、词书切换与取消、设置保存与刷新、阅读筛选、进入 Reader、词条真数据与生词本状态。空 `correct_rate` 显示 「—」，浏览器 console 无错误。测试脚本只在本机 `.local/`，没有随仓库分发。
+2026-12-19 用本地静态站点 + 网络 mock 在 Chrome 以 1440×1100 和 390×844 两个视口跑完整浏览器 QA：124/124 通过，覆盖三选一提交与真实 10 秒倒计时（到点不自动提交）、answer 后详情与同词刷新、详情失败 / 404 仍可下一个、next 503 重试、最后一条 answer 的 503 重试与整批回滚、秒杀名单分页 / 空态 / 越界、Today 与 Progress 的 v3 字段，以及移动端无横向溢出。空 `correct_rate` 显示 「—」，没有未捕获页面错误。这是 mock 验收，不等于生产验证；测试脚本只在本机 `.local/`，没有随仓库分发。
 
-未在本轮验证 / 仍待处理：其它浏览器的响应式布局与无障碍实测；提示层级 UI（契约未定义）；没有 LLM key 的语法 parse（预期 502 / 90004）；公开注册的邮件验证 / 找回密码不存在，界面不承诺。**字体许可**仍待确认：`app/fonts` 沿用 v2 子集 woff2，授权和允许用户输入文案后的字形覆盖需要在公开商用前复核。早期 `app-shots/` 是旧的本地演示截图，不能作为当前上线验收证据。
+上线后的生产验收 / 仍待处理：其它浏览器的响应式布局与无障碍实测；提示层级 UI（契约未定义）；没有 LLM key 的语法 parse（预期 502 / 90004）；公开注册的邮件验证 / 找回密码不存在，界面不承诺。**字体许可**仍待确认：`app/fonts` 沿用 v2 子集 woff2，授权和允许用户输入文案后的字形覆盖需要在公开商用前复核。早期 `app-shots/` 是旧的本地演示截图，不能作为当前上线验收证据。

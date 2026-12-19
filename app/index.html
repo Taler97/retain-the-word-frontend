@@ -56,8 +56,8 @@
       <p class="rail-label">学习</p>
       <a class="rail-link" href="/app/today" data-go="today" data-nav="today" title="今天" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span class="rail-text">今天</span><span class="rail-index">01</span></a>
       <a class="rail-link" href="/app/read" data-go="read" data-nav="read" title="阅读"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg><span class="rail-text">阅读</span><span class="rail-index">02</span></a>
-      <a class="rail-link" href="/app/review" data-go="review" data-nav="review" title="复习"><svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg><span class="rail-text">复习</span><span class="rail-index">03</span></a>
-      <a class="rail-link" href="/app/new" data-go="new" data-nav="new" title="新词"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span class="rail-text">新词</span><span class="rail-index">04</span></a>
+      <a class="rail-link" href="/app/review" data-go="review" data-nav="review" title="今日学习"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg><span class="rail-text">学习</span><span class="rail-index">03</span></a>
+      <a class="rail-link" href="/app/quick-known" data-go="quick-known" data-nav="quick-known" title="秒杀名单"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span class="rail-text">秒杀名单</span><span class="rail-index">04</span></a>
       <p class="rail-label">词书</p>
       <a class="rail-link" href="/app/books" data-go="books" data-nav="books" title="词书"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span class="rail-text">词书</span><span class="rail-index">05</span></a>
       <a class="rail-link" href="/app/notebook" data-go="notebook" data-nav="notebook" title="生词本"><svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg><span class="rail-text">生词本</span><span class="rail-index">06</span></a>
@@ -66,7 +66,7 @@
     </nav>
     <div class="rail-spacer"></div>
     <div class="rail-plan">
-      <div class="rail-plan-head"><span>今日学习</span><span class="rail-plan-count">— / —</span></div>
+      <div class="rail-plan-head"><span>今日学习</span><span class="rail-plan-count">今日计划未开始</span></div>
       <div class="rail-plan-bar" aria-hidden="true"><span style="width:0%"></span></div>
     </div>
     <a class="rail-link rail-settings" href="/app/settings" data-go="settings" data-nav="settings" title="设置"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="rail-text">设置</span></a>
@@ -105,18 +105,18 @@
               <div class="due-rows">
                 <a class="due-row" href="/app/review" data-go="review">
                   <span class="due-row-icon" aria-hidden="true"><svg class="icon"><use href="#i-clock"></use></svg></span>
-                  <div><p class="due-row-title">复习 <span class="n">—</span></p><p class="due-row-sub">正在读取今日计划…</p></div>
+                  <div><p class="due-row-title">今日学习 <span class="n">—</span></p><p class="due-row-sub">正在读取学习进度…</p></div>
                   <span class="due-row-go" aria-hidden="true"><svg class="icon"><use href="#i-chevron-right"></use></svg></span>
                 </a>
-                <a class="due-row" href="/app/new" data-go="new">
-                  <span class="due-row-icon" aria-hidden="true"><svg class="icon"><use href="#i-plus"></use></svg></span>
-                  <div><p class="due-row-title">新词 <span class="n">—</span></p><p class="due-row-sub">正在读取今日计划…</p></div>
+                <a class="due-row" href="/app/quick-known" data-go="quick-known">
+                  <span class="due-row-icon" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></span>
+                  <div><p class="due-row-title">秒杀名单 <span class="n">—</span></p><p class="due-row-sub">正在读取秒杀名单…</p></div>
                   <span class="due-row-go" aria-hidden="true"><svg class="icon"><use href="#i-chevron-right"></use></svg></span>
                 </a>
               </div>
               <div class="due-actions">
-                <a class="btn btn--primary" href="/app/review" data-go="review">开始复习 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
-                <p class="due-hint">先复习，再学新词。按你的记忆节奏来。</p>
+                <a class="btn btn--primary" href="/app/review" data-go="review">开始今日学习 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+                <p class="due-hint">点选「秒了」「不认识」「认识」后先看词条详情，再进入下一个。</p>
               </div>
             </section>
           </div>
@@ -371,14 +371,14 @@
                     <span class="settings-num" aria-hidden="true">01</span>
                     <div>
                       <h2 id="routine-title">每天的节奏</h2>
-                      <p>每天认识多少新词，以及什么时候让提醒出现。</p>
+                      <p>每天安排多少个词，以及学习时提醒的方式。</p>
                     </div>
                   </div>
 
                   <div class="setting-row setting-row--range">
                     <div class="setting-copy">
-                      <label class="setting-name" for="dailyNewWords" id="newWordsLabel">今日记住上限</label>
-                      <p class="setting-desc" id="newWordsDesc">每天最多记住多少个词（5–50）。改动从下一次生成今日计划时生效，今天已生成的计划不会被改写。</p>
+                      <label class="setting-name" for="dailyNewWords" id="newWordsLabel">每日任务词数</label>
+                      <p class="setting-desc" id="newWordsDesc">每天最多安排多少个词（5–50）。改动从下一次生成今日计划时生效，今天已生成的计划不会被改写。</p>
                     </div>
                     <div class="setting-value">
                       <output id="newWordCount" for="dailyNewWords">20</output><small>词 / 天</small>
@@ -386,7 +386,7 @@
                     <div class="range-row">
                       <input class="range" id="dailyNewWords" type="range" min="5" max="50" step="1" value="20" style="--range-fill:33.33%" aria-labelledby="newWordsLabel" aria-describedby="newWordsDesc">
                       <div class="range-scale" aria-hidden="true"><span>5</span><span>20</span><span>35</span><span>50</span></div>
-                      <div class="quick-presets" role="group" aria-label="快速选择每日记住上限">
+                      <div class="quick-presets" role="group" aria-label="快速选择每日任务词数">
                         <button type="button" data-range-value="10" aria-pressed="false">10</button>
                         <button type="button" data-range-value="20" aria-pressed="true">20</button>
                         <button type="button" data-range-value="30" aria-pressed="false">30</button>
@@ -470,12 +470,27 @@
                   <p class="save-hint" id="saveHint">正在读取设置…</p>
                 </section>
 
-                <p class="settings-aside-note">设置会保存到你的账号并同步到登录设备。今日记住上限只影响之后生成的计划，不会改写今天已经生成的计划。</p>
+                <p class="settings-aside-note">设置会保存到你的账号并同步到登录设备。每日任务词数只影响之后生成的计划，不会改写今天已经生成的计划。</p>
               </aside>
             </div>
           </div>
         </main>
       
+    <!-- QUICK KNOWN · 秒杀名单 -->
+    <main id="screen-quick-known" class="screen quick-known-screen" data-screen="quick-known" aria-label="秒杀名单" hidden>
+      <div class="page">
+        <header class="page-head">
+          <div>
+            <p class="folio">QUICK KNOWN</p>
+            <h1 class="page-title">秒杀名单</h1>
+            <p class="page-summary" id="quickKnownSummary">正在读取秒杀名单…</p>
+          </div>
+          <div class="page-side"><span class="page-side-note" id="quickKnownCount">正在读取…</span></div>
+        </header>
+        <section id="quickKnownBody" class="quick-known-body" aria-live="polite"></section>
+      </div>
+    </main>
+
   </div><!-- /.main -->
     <nav class="mobile-tabbar" aria-label="移动端导航">
       <a class="tabbar-link" href="/app/today" data-go="today" data-nav="today" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span>今天</span></a>
@@ -488,9 +503,9 @@
 </div><!-- /.app -->
 
 <!-- ============================================================
-     REVIEW · 复习
+     STUDY · 今日学习
 ============================================================ -->
-<main id="screen-review" class="screen study-screen" data-screen="review" aria-label="复习" hidden>
+<main id="screen-review" class="screen study-screen" data-screen="review" aria-label="今日学习" hidden>
   <div class="study-page"></div>
 </main>
 
