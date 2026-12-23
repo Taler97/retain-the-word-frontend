@@ -1,8 +1,8 @@
-# Retain / 留住 · v2 前端
+# Retain / 留住 · 前端
 
 > 读到的，留下来。
 
-`app/` 是 v2「卡片目录」前端：原生 ES Module，无框架、无构建步骤、无 npm 依赖。它已从本地演示改为调用同源的真实后端 API，覆盖账户、今日任务、阅读列表、词条、生词本、词书、学习流程和统计。阅读画布与 L2 语法拆分是后端仓库 `apps/reader` 的独立 SPA，由网关挂在 `/reader/`；本仓库只负责从阅读列表 / 生词链接到此，以及共享登录态。
+本仓库有两个前端：`app/` 是 v2「卡片目录」前端，原生 ES Module，无框架、无构建步骤、无 npm 依赖，已调用同源的真实后端 API，覆盖账户、今日任务、阅读列表、词条、生词本、词书、学习流程和统计。`reader/` 是 React 19 + TypeScript + Vite 7 的 Reader SPA，提供阅读画布、L2 语法拆分与点词查词，由网关挂在 `/reader/`；它同样属于本仓库，并与 `app/` 共享后端 API 和登录态。
 
 ## 入口与路由
 
@@ -38,10 +38,26 @@ node server.mjs
 
 默认只监听 `127.0.0.1`。没有 `API_ORIGIN` 时 API 路由会返回明确的 502，不会假装有数据。生产不经过 `server.mjs`：网关直接提供静态文件并反代 API。
 
+## Reader SPA（`reader/`）
+
+`reader/` 是阅读画布前端，挂载路径 `/reader/`，提供文章列表、L0 正文与 L1 画布、L2 语法拆分、点词查词和加入生词本。接口、测试与目录说明见 [reader/README.md](reader/README.md)。
+
+本地开发（Node.js >= 22.12）：
+
+```powershell
+cd reader
+npm ci
+npm run dev
+# http://127.0.0.1:5174/reader/
+```
+
+`reader/` 的 Vite 开发服务器自己代理 `/read/`、`/auth/`、`/srs/`；根目录 `server.mjs` 仍只静态服务 `app/` 并代理 API 与现有 `/reader/` 静态站，不构建 Reader。生产构建在 `reader/` 执行 `npm run build`，产物 `reader/dist/` 的**内容**部署到 `/opt/reader/`；网关配置在后端仓库的 [deploy/gateway/README.md](https://github.com/Taler97/retain-the-word/blob/main/deploy/gateway/README.md)。
+
 ## 生产部署
 
 - 将 `app/index.html`、`main.js`、`app.css`、`styles.css`、`tokens.css`、`fonts/` 放到 `/opt/app/`；`app/data.js` 是早期本地演示的遗留数据，不被加载，也不要打进发布包。
-- 网关需要 `/app/` 的 SPA 回退（找不到文件回 `/app/index.html`）、`/reader/` 与后端 API 同源反代；参考配置在后端仓库的 `deploy/gateway/nginx.conf`。当前配置在 `/app/` 上加 CSP 等响应头，并允许 `style-src 'unsafe-inline'` 与自托管字体 / data 图片。
+- 在 `reader/` 执行 `npm ci && npm run build`，把 `reader/dist/` 的**内容**复制到 `/opt/reader/`（保留 `index.html` 与 `assets/`）；网关 `/reader/` 静态托管并回退到 `/reader/index.html`，配置见后端仓库的 `deploy/gateway/nginx.conf`。
+- 网关还需要 `/app/` 的 SPA 回退（找不到文件回 `/app/index.html`）与后端 API 同源反代；参考配置在后端仓库的 `deploy/gateway/nginx.conf`。当前配置在 `/app/` 上加 CSP 等响应头，并允许 `style-src 'unsafe-inline'` 与自托管字体 / data 图片。
 - 部署依赖后端统一学习流程 v3（`/srs/study/answer`、`/srs/study/next`、`GET /srs/quick-known` 与 `/train/fsrs/compute-batch`）、user `daily_remember_limit`、stats `study_attempts` 导出和阅读画布；如果 `stats-service` 的客户端没有 `srs:attempts:export` scope，进度页会收到 403。语法 parse 还需在 read-service 的受保护 env 配置 `GRAMMAR_LLM_API_KEY`；没有 key 时只有该接口返回 `502 / 90004`，不是前端故障。
 
 ## 文件
@@ -54,6 +70,7 @@ app/styles.css        v2 原视觉与响应式基线
 app/tokens.css        颜色/字族令牌
 app/fonts/            自托管字体子集
 server.mjs            零依赖本地静态 + 同源 API 代理
+reader/               Reader SPA（React 19、TypeScript、Vite 7）
 package.json          npm run dev / start / check（无第三方依赖）
 design/ docs/         设计依据与历史文档（不是运行入口）
 app-shots/            早期本地演示的旧截图，不代表当前 API 版本
