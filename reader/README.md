@@ -26,7 +26,7 @@ npm run dev
 * L2：用户显式点「拆分语法」才发起 `POST /grammar/parse`，本轮请求中按钮禁用并显示「拆分中…」；本地校验 1–2000 字符，30 秒超时 Abort。成功整层替换；失败保留旧语法层/翻译卡并显示可重试。删除走 `DELETE /grammar/items/:item_id`，成功后清除选中项、标签高亮与对应 overlay。翻译卡带「AI 生成」标记；标签是高对比度文字 chip 而非仅颜色；点击标签高亮其原文范围（按 anchor 起点逐句映射，支持跨句）。`stale_item_count > 0` 只显示「旧拆分已失效，请重新拆分」，不显示失效标签。
 * L1：文本选区高亮标注的创建、选择、删除、标注列表；还有视图缩放/平移与显隐开关。自动保存使用 `PUT /read/articles/:uid/canvas`，载荷严格为 `{base_version, annotations, view_state}`，本地保留 draft/base_version，800ms 防抖，且同一时刻至多一个 PUT 在途。409 会暂停自动保存并保留本地草稿，用户必须二选一：「载入服务端版本（丢弃本地）」或「明确以本地覆盖」（用 409 响应 data 的 `canvas_version` 作为下一次 base_version）。撤销/重做保存标注与视图的快照；加载服务端版本或明确覆盖成功后清空历史。L1/L2 默认都显示、可独立显隐；任何 L2 操作不会改 canvas_version 或发 canvas PUT。
 * 既有 `highlight` / `underline` / `circle` / `note` / `connector` / `pen` annotation 可按现有 canvas 契约只读渲染；未知类型不参与渲染但原样保留在自动保存载荷中。当前交互编辑范围限于文本高亮标注。
-* 点词查词：点击实词词元，或在触屏上按住约 520ms，打开贴着该词元的查词窗（已拖动的滚动/选区手势不触发）。查词窗展示词元、释义与词形，按词元 token 完整提交，丢弃过期响应；查词请求失败只提示、不离开正文。只有查到词条时才显示「加入生词本」；生词本成员状态以 `GET /srs/notebook` 分页查到的真实结果为准，加入后按 `POST /read/articles/:uid/notebook` 的 `added`/`succeeded` 判断成功，失败可重试。
+* 点词查词：点击实词词元，或在触屏上按住约 520ms，打开贴着该词元的查词窗（已拖动的滚动/选区手势不触发）。查词窗展示词元、释义与词形，按词元 token 完整提交，丢弃过期响应；查词请求失败只提示、不离开正文。只有查到词条时才显示「加入生词本」；生词本成员状态以 `GET /srs/notebook` 分页查到的真实结果为准，加入后按 `POST /read/articles/:uid/notebook` 的 `added`/`succeeded` 判断成功，失败可重试。查词窗说明与加入成功提示同步新口径：收藏的词会优先安排进后续新建的学习计划，单次最多占每日任务的一半；今天已经生成的计划不会改变，也不等于明天一定学到。
 
 认证由 `SessionProvider` / `useSession` 负责；所有带鉴权的读请求通过 `useApi` 注入 `Authorization: Bearer <token>`，统一 401 处理会清除会话并回到登录页。底层同源 `fetch` 在 `src/api.ts`；不会调用任何 LLM。
 

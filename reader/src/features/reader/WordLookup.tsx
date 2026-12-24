@@ -369,7 +369,7 @@ export function WordLookup({ article, rootRef, onClearSelection }: WordLookupPro
       const succeeded = result.succeeded > 0 && result.added.includes(word.word_id);
       if (succeeded) {
         updateLookupFor(requestId, (value) => ({ ...value, membership: 'member', addError: null }));
-        showToast('已加入生词本');
+        showToast('已加入生词本：后续新建的学习计划会优先安排它。');
         return;
       }
       updateLookupFor(requestId, (value) => ({ ...value, membership: previousMembership, addError: '加入生词本失败，请稍后再试' }));
@@ -727,6 +727,9 @@ export function WordLookup({ article, rootRef, onClearSelection }: WordLookupPro
                 >
                   {addButtonLabel}
                 </button>
+                <p className="word-pop__hint word-pop__notebook-note">
+                  收藏的词会优先安排进后续新建的学习计划，单次最多占每日任务的一半；今天已经生成的计划不会改变，也不等于明天一定学到。
+                </p>
               </div>
             </>
           ) : (
