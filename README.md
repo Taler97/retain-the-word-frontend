@@ -17,7 +17,8 @@
 - **今天**：`GET /srs/today` 只读查看计划，不会因为打开页面就建计划；同时读取设置、streak、`/stats/today`、当前词书和一篇推荐。没有计划时按 `daily_remember_limit` 显示今日名额。
 - **今日学习**：进入 `/app/review` 时先读 `GET /srs/today`，没有当天计划才 `POST /srs/study/enter`。每张单词卡展示「秒了 / 不认识 / 认识」三选一：点击后用 `performance.now()` 计算 `elapsed_ms`（上限 10000）并提交 `{word_uid, choice, elapsed_ms, operation_id}`，不向服务端回传 rating。10 秒到点只停表、不自动提交，三个选项仍可点。answer 成功前「下一个」不可用；网络错误 / 503 会锁定已选 payload，重试用同一个 `operation_id`。`POST /srs/study/next` 只带 `{word_uid}`，从不计入或触发计算；结果、完成页进度与当前词条均以服务端响应为准。409 / 10002 会重新进入最新队列。
 - **词条详情**：answer 成功后进入同词的详情页（释义、例句、词形与词根、近反义词），并读取 `GET /words/{id}`；字段缺失显示「暂无」。刷新时 `current_head.phase === detail` 直接回到详情页，不再计时。详情加载失败或 404 不会撤销已接受的答案：仍可「下一个」，重试只重读词条。停在详情页时进度计入 `answered_count`，`next` 之后进入下一个词或完成页。
-- **秒了与秒杀名单**：所有词都有「秒了」选项。服务端会将它永久移出学习和复习，仍计当天完成；`/app/quick-known` 用 `GET /srs/quick-known?page=&page_size=` 分页展示词条、词性、释义和秒了时间，有加载失败、空态与越界页提示，不提供恢复入口。今日页也显示秒杀名单总数。
+- **秒了与秒杀名单**：所有词都有「秒了」选项。服务端会将它移出当前的学习和复习，仍计当天完成；`/app/quick-known` 用 `GET /srs/quick-known?page=&page_size=` 分页展示词条、词性、释义和秒了时间，有加载失败、空态与越界页提示。今日页也显示秒杀名单总数。秒杀名单每一项（包括词条服务暂缺、`word=null` 的旧词）都有可见的「恢复」按钮，调用 `POST /srs/quick-known/{word_id}/restore`；成功后刷新并移除该词，`restored:false` 时提示并刷新。恢复只回到未学候选，之后按正常规则安排，不会立即加入当天已生成的计划。逐项恢复的失败提示留在行内，可直接重试。
+- **新用户词汇清单**：选书后、首次学习前，今日页在 `GET /srs/word-checklist` 返回 `available` 时展示邀请；用户可开始勾选认识的词，再提交 `POST /srs/word-checklist/complete`，或直接 `POST /srs/word-checklist/skip` 先不测试。完成只记录清单结果并把勾选的词标记为秒杀（进入秒杀名单，可逐个恢复），不生成计划、不改动已有进度。`completed` / `skipped` 重新进入时仍展示结果，`unavailable`（如 flag 关闭）时隐藏且不阻塞今日页；加载中、提交中（防重复提交）、失败可重试与 409 后重读服务端终态都有明确状态。请求的 `checklist_version`、`book_id` 来自服务端响应；完成可提交空数组。词汇清单依赖的 word-service 暂不可用时，接口返回 `503 / 90002` 只影响清单，不挡选书和今日学习。
 - **阅读列表**：`GET /read/articles` 分页、排序（推荐 / 最新）与难度筛选，主内容来自服务端；每篇进入 Reader。
 - **词条与生词本**：`GET /words/{id}` 的真实释义、例句、词形、关系与 `GET /srs/state/{id}` 掌握状态；`/srs/notebook` 分页按来源筛选，词条页可加入或移出生词本（`source: manual`）。移除前会确认，不再有本地「5 秒撤销」。
 - **词书**：`GET /srs/books`、`POST /srs/books/{id}/join`。切换当前词书前用对话框确认；已有词与今天已生成的学习计划保留。
@@ -27,7 +28,7 @@
 
 ## 本地运行
 
-需要 Node.js 20+（用 v24.14 验证），没有安装步骤。`server.mjs` 是一个零依赖的同源开发代理：静态提供 `app/`，并把 `/auth /users /srs /words /read /stats /reader` 转给 `API_ORIGIN`。PowerShell：
+需要 Node.js 20+（用 v24.14 验证），没有安装步骤。`server.mjs` 是一个零依赖的同源开发代理：静态提供 `app/`，并把 `/auth /users /srs /words /read /stats /reader` 转给 `API_ORIGIN`。`npm run check` 检查 JS 语法，`npm test` 用 Node 内置测试运行 `tests/` 下的静态验收。PowerShell：
 
 ```powershell
 $env:API_ORIGIN = "http://127.0.0.1:8080"   # 网关地址，同源代理的转发目标
@@ -71,7 +72,8 @@ app/tokens.css        颜色/字族令牌
 app/fonts/            自托管字体子集
 server.mjs            零依赖本地静态 + 同源 API 代理
 reader/               Reader SPA（React 19、TypeScript、Vite 7）
-package.json          npm run dev / start / check（无第三方依赖）
+package.json          npm run dev / start / check / test（无第三方依赖）
+tests/                Node 内置测试（词汇清单与秒杀恢复的源码、文案、样式契约）
 design/ docs/         设计依据与历史文档（不是运行入口）
 app-shots/            早期本地演示的旧截图，不代表当前 API 版本
 app/data.js           旧本地演示数据，当前未引用，生产不分发
@@ -84,4 +86,6 @@ app/data.js           旧本地演示数据，当前未引用，生产不分发
 
 2026-12-24 又用本地静态站点 + Playwright 路由 mock 在 Chrome 验证了邮箱验证码注册：19 项检查通过，覆盖注册/登录字段显隐、邮箱归一化、发送中与冷却倒计时、换邮箱后重试、非数字过滤与前导零保留、缺失/过短验证码拦截、400/20006、503/90002、429/20005 错误提示与重试、成功注册后登录态写入与跳转；1440×900、390×844、320×780 三档宽度无横向溢出，无未捕获页面错误。这是 mock 验收，真实投递与生产验收仍待上线后完成。
 
-上线后的生产验收 / 仍待处理：其它浏览器的响应式布局与无障碍实测；提示层级 UI（契约未定义）；没有 LLM key 的语法 parse（预期 502 / 90004）；公开注册的邮箱验证码需要后端先上线对应接口；没有自助找回密码入口，界面不承诺。**字体许可**仍待确认：`app/fonts` 沿用 v2 子集 woff2，授权和允许用户输入文案后的字形覆盖需要在公开商用前复核。早期 `app-shots/` 是旧的本地演示截图，不能作为当前上线验收证据。
+2026-12-24 用本地静态站点 + Playwright 路由 mock（Edge headless）验证新用户词汇清单与秒杀恢复：39 项检查通过，覆盖邀请/加载/开始勾选与实时计数/空选提交/完成与跳过成功态/重进 `completed` 与 `skipped`/提交 503 后重试/409 重读终态/`unavailable` 与 GET 503 隐藏且不阻塞今日页/秒杀 `word=null` 旧词逐项恢复、失败行内重试、成功后移除、`restored:false` 刷新到空态；1440×1000 与 390×844 无横向溢出、开始/恢复按钮和清单行触达至少 44px、无未捕获页面错误。脚本与截图只在本机 `.local/`，未随仓库分发；依赖真实后端和真实选择的联合验收仍待上线后完成。这是 mock 验收，不代表生产验证。
+
+上线后的生产验收 / 仍待处理：其它浏览器的响应式布局与无障碍实测；提示层级 UI（契约未定义）；没有 LLM key 的语法 parse（预期 502 / 90004）；公开注册的邮箱验证码需要后端先上线对应接口；没有自助找回密码入口，界面不承诺。新用户词汇清单依赖同批后端 `GET /srs/word-checklist`、`POST /srs/word-checklist/complete|skip` 与 `POST /srs/quick-known/{word_id}/restore` 上线；后端未部署或 flag 关闭时清单应安全隐藏，秒杀恢复的 `restored:false` 与错误提示只在本机 mock 验收过。**字体许可**仍待确认：`app/fonts` 沿用 v2 子集 woff2，授权和允许用户输入文案后的字形覆盖需要在公开商用前复核。早期 `app-shots/` 是旧的本地演示截图，不能作为当前上线验收证据。
