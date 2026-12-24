@@ -496,6 +496,8 @@ function onGlobalClick(event) {
   if (studyAction) { event.preventDefault(); handleStudyAction(studyAction.dataset.studyAction); return; }
   const studyChoice = target.closest('[data-study-choice]');
   if (studyChoice) { event.preventDefault(); chooseStudyChoice(studyChoice.dataset.studyChoice); return; }
+  const sendEmailCode = target.closest('#sendEmailCode');
+  if (sendEmailCode) { event.preventDefault(); requestAuthEmailCode(); return; }
   const create = target.closest('#createAccount');
   if (create) { event.preventDefault(); setAuthMode(authMode === 'login' ? 'register' : 'login'); return; }
   const forgot = target.closest('#forgotPassword');
@@ -1021,6 +1023,11 @@ function speakWord(word) {
 let authMode = 'login';
 let logoutBusy = false;
 let settingsBusy = false;
+let authCodeBusy = false;
+let authCodeTimer = null;
+let authCodeCooldownUntil = 0;
+let authCodeCooldownEmail = '';
+let authCodeRequested = false;
 
 function setAuthError(message) {
   const el = $('#auth-error');
@@ -1030,6 +1037,75 @@ function setAuthError(message) {
   el.hidden = !text;
 }
 function showAuthError(message) { setAuthError(message); }
+
+function authEmailValue() {
+  const el = $('#auth-email');
+  return String((el && el.value) || '').trim().toLowerCase();
+}
+function isValidAuthEmail(email) {
+  return email.length >= 3 && email.length <= 128 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+}
+function paintAuthEmailCodeState() {
+  const field = $('#auth-email-code-field');
+  if (field) field.hidden = authMode !== 'register';
+  const button = $('#sendEmailCode');
+  const status = $('#auth-code-status');
+  const onCooldown = Boolean(authCodeCooldownEmail) && authEmailValue() === authCodeCooldownEmail && authCodeCooldownUntil > Date.now();
+  const remaining = onCooldown ? Math.ceil((authCodeCooldownUntil - Date.now()) / 1000) : 0;
+  if (button) {
+    button.disabled = authCodeBusy || remaining > 0;
+    const label = authCodeBusy ? '发送中…' : remaining > 0 ? remaining + ' 秒后重发' : (authCodeRequested ? '重新发送' : '获取验证码');
+    if (button.textContent !== label) button.textContent = label;
+    if (authCodeBusy) button.setAttribute('aria-busy', 'true'); else button.removeAttribute('aria-busy');
+  }
+  if (status) {
+    const message = remaining > 0 ? '请查收邮箱，输入邮件中的 6 位数字验证码。' : '输入邮件中的 6 位数字，验证码只能使用一次。';
+    if (status.textContent !== message) status.textContent = message;
+  }
+}
+function clearAuthCodeTimer() {
+  if (authCodeTimer !== null) { clearInterval(authCodeTimer); authCodeTimer = null; }
+}
+function startAuthCodeCooldown(seconds, email) {
+  clearAuthCodeTimer();
+  authCodeRequested = true;
+  authCodeCooldownEmail = email;
+  authCodeCooldownUntil = Date.now() + Math.max(0, seconds) * 1000;
+  if (seconds > 0) {
+    authCodeTimer = setInterval(function () {
+      if (Date.now() >= authCodeCooldownUntil) {
+        clearAuthCodeTimer();
+        authCodeCooldownEmail = '';
+        authCodeCooldownUntil = 0;
+      }
+      paintAuthEmailCodeState();
+    }, 250);
+  }
+  paintAuthEmailCodeState();
+}
+async function requestAuthEmailCode() {
+  if (authCodeBusy) return;
+  const emailEl = $('#auth-email');
+  const email = authEmailValue();
+  if (!isValidAuthEmail(email)) { setAuthError('请输入有效的邮箱地址。'); if (emailEl) emailEl.focus(); return; }
+  if (email === authCodeCooldownEmail && authCodeCooldownUntil > Date.now()) return;
+  authCodeBusy = true;
+  setAuthError('');
+  paintAuthEmailCodeState();
+  try {
+    const data = await api('/auth/email/code', { method: 'POST', body: { email: email }, public: true });
+    const secondsValue = Number(data && data.cooldown_seconds);
+    const seconds = Number.isFinite(secondsValue) && secondsValue >= 0 ? Math.floor(secondsValue) : 60;
+    startAuthCodeCooldown(seconds, email);
+    const codeEl = $('#auth-email-code');
+    if (authMode === 'register' && authEmailValue() === email && codeEl) { codeEl.value = ''; codeEl.focus(); }
+  } catch (err) {
+    if (!(err && err.authLost)) setAuthError(getErrorText(err));
+  } finally {
+    authCodeBusy = false;
+    paintAuthEmailCodeState();
+  }
+}
 
 function setAuthMode(mode, keepError) {
   authMode = mode === 'register' ? 'register' : 'login';
@@ -1064,6 +1140,7 @@ function setAuthMode(mode, keepError) {
   }
   const email = $('#auth-email');
   if (email) email.autocomplete = 'email';
+  paintAuthEmailCodeState();
   if (!keepError) setAuthError('');
 }
 
@@ -1080,11 +1157,14 @@ async function onAuthSubmit(event) {
   const emailEl = $('#auth-email');
   const passwordEl = $('#auth-password');
   const nicknameEl = $('#auth-nickname');
+  const codeEl = $('#auth-email-code');
   const email = String((emailEl && emailEl.value) || '').trim().toLowerCase();
   const password = String((passwordEl && passwordEl.value) || '');
   const nickname = String((nicknameEl && nicknameEl.value) || '').trim();
+  const emailCode = String((codeEl && codeEl.value) || '').trim();
   const isRegister = authMode === 'register';
-  if (!email || !/.+@.+\..+/.test(email)) { setAuthError('请输入有效的邮箱地址。'); if (emailEl) emailEl.focus(); return; }
+  if (!isValidAuthEmail(email)) { setAuthError('请输入有效的邮箱地址。'); if (emailEl) emailEl.focus(); return; }
+  if (isRegister && !/^[0-9]{6}$/.test(emailCode)) { setAuthError('请输入邮件中的 6 位数字验证码。'); if (codeEl) codeEl.focus(); return; }
   if (password.length < 8) { setAuthError('密码至少需要 8 位。'); if (passwordEl) passwordEl.focus(); return; }
   if (password.length > 128) { setAuthError('密码不能超过 128 位。'); if (passwordEl) passwordEl.focus(); return; }
   if (nickname.length > 64) { setAuthError('昵称不能超过 64 个字符。'); if (nicknameEl) nicknameEl.focus(); return; }
@@ -1095,6 +1175,7 @@ async function onAuthSubmit(event) {
   try {
     const body = { email: email, password: password };
     if (isRegister && nickname) body.nickname = nickname;
+    if (isRegister) body.email_code = emailCode;
     const data = await api(isRegister ? '/auth/register' : '/auth/login', { method: 'POST', body: body, public: true });
     applyTokenPair(data, !!($('#auth-remember') && $('#auth-remember').checked));
     paintProfile();
@@ -2282,6 +2363,16 @@ function bootAuth() {
 function bindAppEvents() {
   var authForm = $('#authForm');
   if (authForm) authForm.addEventListener('submit', onAuthSubmit);
+  var authEmail = $('#auth-email');
+  if (authEmail) authEmail.addEventListener('input', function () {
+    if (authEmailValue() !== authCodeCooldownEmail) authCodeRequested = false;
+    paintAuthEmailCodeState();
+  });
+  var authEmailCode = $('#auth-email-code');
+  if (authEmailCode) authEmailCode.addEventListener('input', function () {
+    var digits = this.value.replace(/\D/g, '').slice(0, 6);
+    if (this.value !== digits) this.value = digits;
+  });
   var logoutBtn = $('#logoutButton');
   if (logoutBtn) logoutBtn.addEventListener('click', function (event) { event.preventDefault(); confirmAndLogout(); });
   var saveBtn = $('#saveSettings');

@@ -13,7 +13,7 @@
 
 ## 已接入的真实行为
 
-- **账户**：`POST /auth/login`、`POST /auth/register`（邮箱、8–128 密码、可选昵称）、`POST /auth/refresh`、`GET /auth/me`；「记住我」把会话放 localStorage，否则放 sessionStorage；401 时自动刷新一次，失败回登录页。打开 Reader 时把 access token 和用户摘要写入 sessionStorage 的 `retain_reader.access_token` / `retain_reader.user`；Reader 的登录态也可反向供本应用采用。
+- **账户**：`POST /auth/login`、`POST /auth/email/code`（向邮箱发送 6 位注册验证码）、`POST /auth/register`（邮箱、8–128 密码、可选昵称、6 位邮箱验证码）、`POST /auth/refresh`、`GET /auth/me`；验证码入口只在注册时显示，发送后有冷却倒计时；登录不要求验证码。「记住我」把会话放 localStorage，否则放 sessionStorage；401 时自动刷新一次，失败回登录页。打开 Reader 时把 access token 和用户摘要写入 sessionStorage 的 `retain_reader.access_token` / `retain_reader.user`；Reader 的登录态也可反向供本应用采用。
 - **今天**：`GET /srs/today` 只读查看计划，不会因为打开页面就建计划；同时读取设置、streak、`/stats/today`、当前词书和一篇推荐。没有计划时按 `daily_remember_limit` 显示今日名额。
 - **今日学习**：进入 `/app/review` 时先读 `GET /srs/today`，没有当天计划才 `POST /srs/study/enter`。每张单词卡展示「秒了 / 不认识 / 认识」三选一：点击后用 `performance.now()` 计算 `elapsed_ms`（上限 10000）并提交 `{word_uid, choice, elapsed_ms, operation_id}`，不向服务端回传 rating。10 秒到点只停表、不自动提交，三个选项仍可点。answer 成功前「下一个」不可用；网络错误 / 503 会锁定已选 payload，重试用同一个 `operation_id`。`POST /srs/study/next` 只带 `{word_uid}`，从不计入或触发计算；结果、完成页进度与当前词条均以服务端响应为准。409 / 10002 会重新进入最新队列。
 - **词条详情**：answer 成功后进入同词的详情页（释义、例句、词形与词根、近反义词），并读取 `GET /words/{id}`；字段缺失显示「暂无」。刷新时 `current_head.phase === detail` 直接回到详情页，不再计时。详情加载失败或 404 不会撤销已接受的答案：仍可「下一个」，重试只重读词条。停在详情页时进度计入 `answered_count`，`next` 之后进入下一个词或完成页。
@@ -65,4 +65,6 @@ app/data.js           旧本地演示数据，当前未引用，生产不分发
 
 2026-12-19 用本地静态站点 + 网络 mock 在 Chrome 以 1440×1100 和 390×844 两个视口跑完整浏览器 QA：124/124 通过，覆盖三选一提交与真实 10 秒倒计时（到点不自动提交）、answer 后详情与同词刷新、详情失败 / 404 仍可下一个、next 503 重试、最后一条 answer 的 503 重试与整批回滚、秒杀名单分页 / 空态 / 越界、Today 与 Progress 的 v3 字段，以及移动端无横向溢出。空 `correct_rate` 显示 「—」，没有未捕获页面错误。这是 mock 验收，不等于生产验证；测试脚本只在本机 `.local/`，没有随仓库分发。
 
-上线后的生产验收 / 仍待处理：其它浏览器的响应式布局与无障碍实测；提示层级 UI（契约未定义）；没有 LLM key 的语法 parse（预期 502 / 90004）；公开注册的邮件验证 / 找回密码不存在，界面不承诺。**字体许可**仍待确认：`app/fonts` 沿用 v2 子集 woff2，授权和允许用户输入文案后的字形覆盖需要在公开商用前复核。早期 `app-shots/` 是旧的本地演示截图，不能作为当前上线验收证据。
+2026-12-24 又用本地静态站点 + Playwright 路由 mock 在 Chrome 验证了邮箱验证码注册：19 项检查通过，覆盖注册/登录字段显隐、邮箱归一化、发送中与冷却倒计时、换邮箱后重试、非数字过滤与前导零保留、缺失/过短验证码拦截、400/20006、503/90002、429/20005 错误提示与重试、成功注册后登录态写入与跳转；1440×900、390×844、320×780 三档宽度无横向溢出，无未捕获页面错误。这是 mock 验收，真实投递与生产验收仍待上线后完成。
+
+上线后的生产验收 / 仍待处理：其它浏览器的响应式布局与无障碍实测；提示层级 UI（契约未定义）；没有 LLM key 的语法 parse（预期 502 / 90004）；公开注册的邮箱验证码需要后端先上线对应接口；没有自助找回密码入口，界面不承诺。**字体许可**仍待确认：`app/fonts` 沿用 v2 子集 woff2，授权和允许用户输入文案后的字形覆盖需要在公开商用前复核。早期 `app-shots/` 是旧的本地演示截图，不能作为当前上线验收证据。

@@ -98,6 +98,10 @@ button.text-link, .auth-register-button { padding: 0; border: 0; background: non
 .auth-register-button:hover { color: var(--accent); }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .auth-form .auth-error + .auth-submit { margin-top: 14px; }
+.auth-code-row { display: flex; align-items: stretch; gap: 8px; }
+.auth-code-input { flex: 1 1 auto; min-width: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.1em; }
+.auth-send-code { flex: 0 0 auto; height: 46px; min-width: 108px; padding: 0 12px; font-size: 12px; }
+.auth-code-status { min-height: 18px; margin: 7px 0 0; font-size: 11px; line-height: 1.6; color: var(--ink-3); }
 
 /* Settings: saved, dirty, saving, error are visibly different. */
 .save-state[data-state="dirty"] .icon, .save-state[data-state="saving"] .icon { color: var(--cover-ochre); }
