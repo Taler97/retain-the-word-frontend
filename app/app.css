@@ -353,3 +353,24 @@ dialog.app-dialog::backdrop { background: rgba(20, 26, 22, 0.46); }
 @media (prefers-reduced-motion: reduce) {
   .study-timer-track span { animation: none; }
 }
+
+/* Today's plan is owned by StudyView; the current-book preference can differ
+   after the one allowed book reset. Keep both identities visible. */
+.book-plan-source, .books-plan-source {
+  padding: 7px 10px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--accent-soft);
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.book-plan-source { margin-top: 12px; }
+.books-plan-source { margin: 0 0 16px; }
+.study-plan-source {
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+.study-plan-source--complete { margin-top: 14px; }

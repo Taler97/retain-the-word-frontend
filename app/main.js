@@ -1,6 +1,18 @@
 // Retain the Word - /app integration client.
 // Talks only to the same-origin v2 API (PR #74/#75/#76). No demo data.
 
+import {
+  bookActionLabel,
+  isBookButtonDisabled,
+  requestBookSwitch,
+  switchConfirmation,
+  switchFailureMessage,
+  switchFallbackMessage,
+  switchGuidance,
+  switchSuccessMessage,
+  withSwitchedBook
+} from './book-switch.js';
+
 const $ = (selector, root) => (root || document).querySelector(selector);
 const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
 const AUTH_KEY = 'retain_word.auth.v2';
@@ -25,6 +37,10 @@ const state = {
   settings: null,
   settingsBooks: [],
   settingsUser: null,
+  todayView: null,
+  bookSwitchBusy: false,
+  bookSwitchTargetId: '',
+  bookSwitchStale: false,
   readFilters: { sort: 'recommended', level: '', page: 1 }
 };
 const wordCache = new Map();
@@ -544,7 +560,7 @@ function onGlobalClick(event) {
   const bookFilter = target.closest('[data-book-filter]');
   if (bookFilter) { state.bookFilter = bookFilter.dataset.bookFilter || 'all'; if (currentRoute === 'books') renderBooksFromState(); return; }
   const setBook = target.closest('[data-set-book]');
-  if (setBook) { event.preventDefault(); joinBook(setBook.dataset.setBook); return; }
+  if (setBook) { event.preventDefault(); if (!state.bookSwitchBusy) switchBook(setBook.dataset.setBook); return; }
   const notebookTab = target.closest('[data-notebook-tab], .notebook-tab[data-filter]');
   if (notebookTab) {
     const next = notebookTab.dataset.notebookTab || notebookTab.dataset.filter || 'all';
@@ -585,6 +601,9 @@ async function renderToday(seq) {
   const results = await Promise.all(jobs);
   if (seq !== routeSeq) return;
   const view = results[0], settings = results[1], streak = results[2], stats = results[3], books = results[4], articles = results[5], quick = results[6];
+  state.todayView = view;
+  state.settingsBooks = Array.isArray(books) ? books : [];
+  state.bookSwitchStale = false;
   const page = $('#screen-today .page');
   if (!page) return;
   const hasPlan = !!view.has_plan;
@@ -684,6 +703,11 @@ async function renderToday(seq) {
       slipTrack.setAttribute('aria-label', '还没有选择当前词书');
       const fill = $('span', slipTrack); if (fill) fill.style.width = '0%';
     }
+  }
+  const todayPlanSource = $('#today-plan-source');
+  if (todayPlanSource) {
+    todayPlanSource.textContent = switchGuidance(view, state.settingsBooks, false).plan;
+    todayPlanSource.hidden = false;
   }
 
   const recommend = $('#screen-today .recommend');
@@ -1459,9 +1483,13 @@ function bookProgressLabel(book) {
 }
 
 async function renderBooks(seq) {
-  const books = await api('/srs/books');
+  const results = await Promise.all([api('/srs/books'), api('/srs/today')]);
   if (seq !== routeSeq) return;
+  const books = results[0];
+  const view = results[1];
   state.settingsBooks = Array.isArray(books) ? books : [];
+  state.todayView = view;
+  state.bookSwitchStale = false;
   const categories = [];
   state.settingsBooks.forEach(function (book) {
     const cat = book && book.category ? String(book.category) : '';
@@ -1469,6 +1497,18 @@ async function renderBooks(seq) {
   });
   if (state.bookFilter !== 'all' && categories.indexOf(state.bookFilter) < 0) state.bookFilter = 'all';
   renderBooksFromState();
+}
+
+function bookSwitchActionHtml(book, extraClass) {
+  const busyForTarget = state.bookSwitchBusy && state.bookSwitchTargetId === book.id;
+  let label = bookActionLabel(book, state.todayView);
+  if (state.bookSwitchStale) label = book.is_current ? '当前词书' : '暂不可切换';
+  if (busyForTarget) label = '正在换书…';
+  const disabled = state.bookSwitchBusy || state.bookSwitchStale || isBookButtonDisabled(book, state.todayView);
+  return '<button class="btn btn--outline' + (extraClass || '') + '" type="button"'
+    + (disabled ? ' disabled' : ' data-set-book="' + esc(book.id) + '"')
+    + (busyForTarget ? ' aria-busy="true"' : '')
+    + '>' + esc(label) + '</button>';
 }
 
 function renderBooksFromState() {
@@ -1490,7 +1530,13 @@ function renderBooksFromState() {
   setText('#screen-books .page-side-note', '共 ' + books.length + ' 本词书 · ' + (state.bookFilter === 'all' ? '全部' : state.bookFilter));
   const grid = $('#books-grid');
   const note = $('#screen-books .books-note');
-  if (note) note.textContent = '切换当前词书后，会从之后的学习计划开始使用新词书；已经学过的词与今天的计划都会保留。';
+  const guidance = switchGuidance(state.todayView, books, state.bookSwitchStale);
+  const planSource = $('#books-plan-source');
+  if (planSource) {
+    planSource.textContent = guidance.plan;
+    planSource.hidden = false;
+  }
+  if (note) note.textContent = guidance.note;
   if (!grid) return;
   if (!filtered.length) {
     grid.classList.add('books-grid--single');
@@ -1500,9 +1546,8 @@ function renderBooksFromState() {
   const mainBook = filtered.filter(function (book) { return book.is_current; })[0] || filtered[0];
   const mainIndex = books.indexOf(mainBook);
   const main = bookProgressLabel(mainBook);
-  const mainAction = mainBook.is_current
-    ? '<button class="btn btn--outline btn--sm" type="button" disabled>当前词书</button><span class="book-badge">正在学</span>'
-    : '<button class="btn btn--outline btn--sm" type="button" data-set-book="' + esc(mainBook.id) + '">设为当前词书</button>';
+  const mainAction = bookSwitchActionHtml(mainBook, ' btn--sm')
+    + (mainBook.is_current ? '<span class="book-badge">当前选择</span>' : '');
   const mainHtml = '<article class="book-card book-card--current" data-book="' + esc(mainBook.id) + '">'
     + bookCoverMarkup(mainBook, mainIndex, true)
     + '<div class="book-current-copy">'
@@ -1523,28 +1568,73 @@ function renderBooksFromState() {
         + '<h3 class="book-title">' + esc(book.name || '未命名词书') + '</h3>'
         + '<p class="book-desc">' + esc(book.description || '这本词书还没有补充介绍。') + '</p>'
         + '<div class="book-progress-label">' + bar.label + '</div>' + bar.bar
-        + '<div class="book-actions"><button class="btn btn--outline" type="button" data-set-book="' + esc(book.id) + '">设为当前词书</button></div></div></article>';
+        + '<div class="book-actions">' + bookSwitchActionHtml(book) + '</div></div></article>';
     }).join('') + '</div>'
     : mainHtml;
 }
 
-async function joinBook(bookId) {
-  if (!bookId) return;
+function syncCurrentBookPreference() {
+  if (!state.settings) return;
+  const current = state.settingsBooks.filter(function (book) { return book && book.is_current; })[0];
+  if (current) state.settings.current_book_uid = current.id;
+}
+
+function repaintBooksAfterSwitch() {
+  if (currentRoute === 'books') renderBooksFromState();
+}
+
+async function switchBook(bookId) {
+  if (!bookId || state.bookSwitchBusy) return;
   const books = Array.isArray(state.settingsBooks) ? state.settingsBooks : [];
   const target = books.filter(function (book) { return book.id === bookId; })[0];
-  const current = books.filter(function (book) { return book.is_current; })[0];
-  if (target && target.is_current) return;
-  const ok = await askConfirm('切换当前词书', '把' + (target ? '「' + (target.name || bookId) + '」' : '这本词书') + '设为当前词书？' + (current ? '当前正在学的是「' + (current.name || current.id) + '」。' : '') + '已经学过的词和今天已生成的学习计划都会保留。', '设为当前词书');
-  if (!ok) return;
+  if (!target) return;
+  const prompt = switchConfirmation(state.todayView, target, books);
+  if (!prompt) return;
+  const confirmed = await askConfirm(prompt.title, prompt.body, prompt.confirmLabel);
+  if (!confirmed || prompt.blocked || state.bookSwitchBusy) return;
+
+  state.bookSwitchBusy = true;
+  state.bookSwitchTargetId = bookId;
+  repaintBooksAfterSwitch();
   try {
-    await api('/srs/books/' + encodeURIComponent(bookId) + '/join', { method: 'POST' });
-    const fresh = await api('/srs/books');
-    state.settingsBooks = Array.isArray(fresh) ? fresh : [];
-    if (state.settings) state.settings.current_book_uid = bookId;
-    if (currentRoute === 'books') renderBooksFromState();
-    toast('已切换当前词书。');
+    const outcome = await requestBookSwitch({
+      bookId: bookId,
+      switchRequest: function (id) { return api('/srs/books/' + encodeURIComponent(id) + '/switch', { method: 'POST' }); },
+      joinRequest: function (id) { return api('/srs/books/' + encodeURIComponent(id) + '/join', { method: 'POST' }); },
+      readToday: function () { return api('/srs/today'); },
+      readBooks: function () { return api('/srs/books'); },
+      onStudy: function (next) {
+        state.todayView = next;
+        state.bookSwitchStale = false;
+        if (studyState) studyState.view = next;
+      },
+      onBooks: function (nextBooks) {
+        state.settingsBooks = Array.isArray(nextBooks) ? nextBooks : [];
+        syncCurrentBookPreference();
+        if (studyState) studyState.books = state.settingsBooks;
+      }
+    });
+    state.bookSwitchStale = !outcome.study;
+    if (outcome.study) paintRailPlan(outcome.study);
+    if (outcome.ok) {
+      if (!Array.isArray(outcome.books)) {
+        state.settingsBooks = withSwitchedBook(state.settingsBooks, bookId, outcome.result);
+        syncCurrentBookPreference();
+      }
+      if (outcome.study) state.todayView = outcome.study;
+      repaintBooksAfterSwitch();
+      if (outcome.usedFallback) toast(switchFallbackMessage(target));
+      else toast(switchSuccessMessage(outcome.action, target, outcome.study, state.settingsBooks));
+    } else {
+      repaintBooksAfterSwitch();
+      if (outcome.error) toast(switchFailureMessage(outcome.error, { refreshed: !!outcome.study }), 'error');
+    }
   } catch (err) {
     if (!(err && err.authLost)) toast(getErrorText(err), 'error');
+  } finally {
+    state.bookSwitchBusy = false;
+    state.bookSwitchTargetId = '';
+    repaintBooksAfterSwitch();
   }
 }
 
@@ -1835,9 +1925,9 @@ const STUDY_CHOICES = {
   known: { label: '认识', note: '知道它的意思' }
 };
 
-function makeStudyState(view) {
+function makeStudyState(view, books) {
   return {
-    view: view, word: null, wordFor: null, wordStatus: 'idle', wordError: '',
+    view: view, books: Array.isArray(books) ? books : [], word: null, wordFor: null, wordStatus: 'idle', wordError: '',
     pending: null, busy: false, error: '', startedAt: null, elapsed: 0,
     timerDone: false, lastChoice: '', nextBusy: false, nextError: '',
     settling: false, frame: 0, focusComplete: false
@@ -1904,15 +1994,16 @@ function studyArmTimer(st) {
   if (!st.frame) st.frame = requestAnimationFrame(function () { studyTimerTick(st); });
 }
 
-function studyTopHtml(view) {
+function studyTopHtml(view, books) {
   const total = Number(view.total_items || 0);
   const answered = Number(view.answered_count || 0);
   const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(answered / total * 100))) : 0;
   return '<div class="study-top"><a class="back-link" href="/app/today" data-go="today">' + icon('arrow-left') + '<span>今天</span></a>' +
     '<p class="study-progress-text">今日学习 · <b>' + answered + '</b> / ' + total + '</p></div>' +
+    '<p class="study-plan-source" role="status">' + esc(switchGuidance(view, books, false).plan) + '</p>' +
     '<div class="study-progress" role="progressbar" aria-label="今日学习完成进度" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + answered + '"><span style="width:' + pct + '%"></span></div>';
 }
-function studyCompleteHtml(view) {
+function studyCompleteHtml(view, books) {
   const total = Number(view.total_items || 0);
   const answered = Number(view.answered_count || 0);
   const hasDone = total > 0;
@@ -1920,6 +2011,7 @@ function studyCompleteHtml(view) {
     '<p class="result-eyebrow">TODAY, COMPLETE</p>' +
     '<h1 class="study-complete-title" tabindex="-1">' + (hasDone ? '今天的词，都见过了。' : '今天没有安排词。') + '</h1>' +
     '<p class="study-complete-copy">' + (hasDone ? '今天完成了 ' + answered + ' / ' + total + ' 个词。<br>需要回看的词，会在合适的时候再来。' : '可以到词书里挑一本想读的词书，或者明天再来看看。') + '</p>' +
+    '<p class="study-plan-source study-plan-source--complete" role="status">' + esc(switchGuidance(view, books, false).plan) + '</p>' +
     '<div class="result-actions"><a class="btn btn--primary" href="/app/today" data-go="today">回到今天' + icon('arrow-right') + '</a>' +
     '<a class="btn btn--outline" href="/app/quick-known" data-go="quick-known">秒杀名单</a></div></section>';
 }
@@ -2093,9 +2185,10 @@ function renderStudy(st) {
   const page = $('#screen-review .study-page');
   if (!page) return;
   const view = st.view || {};
+  const books = Array.isArray(st.books) ? st.books : [];
   const head = view.current_head || null;
   if (view.closed || !head) {
-    page.innerHTML = studyCompleteHtml(view);
+    page.innerHTML = studyCompleteHtml(view, books);
     if (st.focusComplete) {
       st.focusComplete = false;
       const complete = $('[data-study-complete]', page);
@@ -2103,7 +2196,7 @@ function renderStudy(st) {
     }
     return;
   }
-  page.innerHTML = studyTopHtml(view) + (head.phase === 'detail' ? studyDetailHtml(st) : studyAnswerHtml(st));
+  page.innerHTML = studyTopHtml(view, books) + (head.phase === 'detail' ? studyDetailHtml(st) : studyAnswerHtml(st));
   paintProfile();
   if (head.phase === 'answer') { studyUpdateTimerDom(st); studyArmTimer(st); }
 }
@@ -2120,7 +2213,18 @@ async function startStudy(seq) {
     view = await api('/srs/study/enter', { method: 'POST' });
     if (seq !== routeSeq || epoch !== studySession) return;
   }
-  const st = makeStudyState(view);
+  let books = [];
+  try {
+    books = await api('/srs/books');
+  } catch (err) {
+    if (err && err.authLost) throw err;
+    books = Array.isArray(state.settingsBooks) ? state.settingsBooks : [];
+  }
+  if (seq !== routeSeq || epoch !== studySession) return;
+  state.todayView = view;
+  state.settingsBooks = Array.isArray(books) ? books : [];
+  state.bookSwitchStale = false;
+  const st = makeStudyState(view, state.settingsBooks);
   studyState = st;
   paintRailPlan(view);
   setLoading(false);
@@ -2218,6 +2322,7 @@ function adoptStudyView(st, view) {
   if (st !== studyState) return;
   stopStudyTimer(st);
   st.view = view;
+  state.todayView = view;
   st.pending = null;
   st.busy = false;
   st.error = '';

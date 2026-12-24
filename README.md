@@ -20,7 +20,7 @@
 - **秒了与秒杀名单**：所有词都有「秒了」选项。服务端会将它永久移出学习和复习，仍计当天完成；`/app/quick-known` 用 `GET /srs/quick-known?page=&page_size=` 分页展示词条、词性、释义和秒了时间，有加载失败、空态与越界页提示，不提供恢复入口。今日页也显示秒杀名单总数。
 - **阅读列表**：`GET /read/articles` 分页、排序（推荐 / 最新）与难度筛选，主内容来自服务端；每篇进入 Reader。
 - **词条与生词本**：`GET /words/{id}` 的真实释义、例句、词形、关系与 `GET /srs/state/{id}` 掌握状态；`/srs/notebook` 分页按来源筛选，词条页可加入或移出生词本（`source: manual`）。移除前会确认，不再有本地「5 秒撤销」。
-- **词书**：`GET /srs/books`、`POST /srs/books/{id}/join`。切换当前词书前用对话框确认；已有词与今天已生成的学习计划保留。
+- **词书**：`GET /srs/books`、`POST /srs/books/{id}/join` 与 `POST /srs/books/{id}/switch`。换书前先确认：今日第 1 轮换到另一本时说明原进度 x/y 将切到新词书的新一轮 0/N（今日第 2 轮），旧学习记录仍保留，每天最多重置一次；今日第 2 轮再换只改当前词书并明示明天生效，不重开、不恢复旧轮。取消不会发请求。首页、学习页与确认框的今日计划归属和轮次均取自 `StudyView.book_uid/round_no`，不以当前词书代替；第 2 轮后再换书时两者可以不同。`/switch` 不存在或开关关闭时自动回退旧 `/join`，不承诺重置；请求结果不明确时先重读 `/srs/today`，状态以响应中的 `study` 为准。
 - **进度**：`/stats/today` 的日指标加 `/stats/learning/curve?days=30` 的 30 日曲线与掌握分布。`correct_rate` 是 0–1 的数，空值显示为 「—」而不是 0；所有请求带 `X-User-TZ`。
 - **设置**：`GET/PUT /users/me/settings`；每日任务词数滑块（`daily_remember_limit`，5–50，步长 1）、自动弹出和学习提示开关按差异保存；保存成功 / 失败 / 重试有明确状态。词数只影响之后生成的计划，不改写已生成的今日计划。学习提示开关仅保存 `hint_enabled`；契约尚未定义 l1–l3 的提示文案，因此页面不提供三档提示。
 - **统计口径**：新学 / 复习 / 正确率 / streak 来自 SRS `study_attempts`；都随时间与日期筛选查询，不在浏览器伪装。
@@ -65,13 +65,15 @@ npm run dev
 ```text
 app/index.html        登录与应用屏的静态骨架（数据由 JS 载入）
 app/main.js           路由、API 客户端、学习状态机与各页渲染
+app/book-switch.js    换书重置的判定、确认/结果文案与兼容回退（纯逻辑）
+app/book-switch.test.mjs  Node 内置测试：换书各分支、回退与失败恢复
 app/app.css           后加的状态、对话框、加载、学习结果与错误样式
 app/styles.css        v2 原视觉与响应式基线
 app/tokens.css        颜色/字族令牌
 app/fonts/            自托管字体子集
 server.mjs            零依赖本地静态 + 同源 API 代理
 reader/               Reader SPA（React 19、TypeScript、Vite 7）
-package.json          npm run dev / start / check（无第三方依赖）
+package.json          npm run dev / start / check / test / build（无第三方依赖）
 design/ docs/         设计依据与历史文档（不是运行入口）
 app-shots/            早期本地演示的旧截图，不代表当前 API 版本
 app/data.js           旧本地演示数据，当前未引用，生产不分发
