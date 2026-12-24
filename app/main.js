@@ -25,7 +25,13 @@ const state = {
   settings: null,
   settingsBooks: [],
   settingsUser: null,
-  readFilters: { sort: 'recommended', level: '', page: 1 }
+  readFilters: { sort: 'recommended', level: '', page: 1 },
+  wordChecklist: { status: 'idle', mode: '', data: null, checked: new Set(), submitting: '', submitError: '', notice: '' },
+  wordChecklistBookName: '',
+  quickKnownRestores: {},
+  quickKnownTotal: 0,
+  quickKnownPage: 1,
+  quickKnownPageSize: 20
 };
 const wordCache = new Map();
 const TIMEZONE = (function () {
@@ -508,6 +514,18 @@ function onGlobalClick(event) {
     navigate('quick-known', { page: Math.max(1, Number(quickPage.dataset.quickPage) || 1) });
     return;
   }
+  const quickRestore = target.closest('[data-quick-restore]');
+  if (quickRestore) {
+    event.preventDefault();
+    restoreQuickKnownWord(quickRestore.dataset.quickRestore);
+    return;
+  }
+  const checklistAction = target.closest('[data-checklist-action]');
+  if (checklistAction) {
+    event.preventDefault();
+    handleWordChecklistAction(checklistAction.dataset.checklistAction);
+    return;
+  }
   const go = target.closest('[data-go]');
   if (go) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -569,7 +587,243 @@ function readQueryFromLocation() {
   return { sort: sort, level: level, page: page };
 }
 
+const WORD_CHECKLIST_VERSION = 'word-checklist-v1';
+
+function wordChecklistBookName() {
+  return state.wordChecklistBookName || '当前词书';
+}
+
+function applyWordChecklistFromData(wc, data, notice) {
+  wc.status = 'ready';
+  wc.checked = new Set();
+  wc.submitting = '';
+  wc.submitError = '';
+  wc.notice = notice || '';
+  wc.data = data || null;
+  if (data && data.state === 'available') wc.mode = 'invite';
+  else if (data && data.state === 'completed') wc.mode = 'completed';
+  else if (data && data.state === 'skipped') wc.mode = 'skipped';
+  else {
+    wc.mode = 'hidden';
+    wc.data = null;
+  }
+}
+
+function wordChecklistNoticeHtml(wc) {
+  return wc.notice ? '<p class="word-checklist-notice" role="status">' + esc(wc.notice) + '</p>' : '';
+}
+
+function wordChecklistErrorHtml(wc) {
+  return wc.submitError
+    ? '<div class="study-inline-error word-checklist-error" role="alert"><p class="study-inline-title">还没有提交成功</p><p>' + esc(wc.submitError) + '</p></div>'
+    : '';
+}
+
+function wordChecklistCheckedCount(wc) {
+  return wc.checked instanceof Set ? wc.checked.size : 0;
+}
+
+function paintWordChecklistCount() {
+  const wc = state.wordChecklist;
+  if (!wc || !(wc.checked instanceof Set)) return;
+  const count = wc.checked.size;
+  setText('#wordChecklistCheckedCount', String(count));
+  const submit = $('#wordChecklistSubmit');
+  if (submit) submit.textContent = wc.submitting === 'complete' ? '正在提交…' : '跳过勾选的 ' + count + ' 个词';
+}
+
+function paintWordChecklist() {
+  const section = $('#wordChecklist');
+  if (!section) return;
+  const wc = state.wordChecklist || {};
+  if (wc.status === 'loading') {
+    section.hidden = false;
+    section.innerHTML = '<div class="word-checklist-card word-checklist-card--loading" role="status"><span class="loading-dot" aria-hidden="true"></span><p>正在读取词汇清单…</p></div>';
+    return;
+  }
+  if (wc.status !== 'ready' || !wc.data || wc.mode === 'hidden') {
+    section.hidden = true;
+    section.innerHTML = '';
+    return;
+  }
+  const data = wc.data;
+  const book = esc(wordChecklistBookName());
+  const busy = !!wc.submitting;
+  const busyAttr = busy ? ' disabled' : '';
+  section.hidden = false;
+
+  if (wc.mode === 'invite') {
+    const skipLabel = wc.submitting === 'skip' ? '正在跳过…' : '先不测试';
+    section.innerHTML = '<div class="word-checklist-card">' +
+      '<div class="word-checklist-head"><p class="folio">WORD CHECKLIST</p>' +
+      '<h2 class="word-checklist-title" id="wordChecklistTitle">从《' + book + '》里勾出你认识的词，约 1–2 分钟</h2>' +
+      '<p class="word-checklist-lead">开始前先认一认。只勾你确定认识的词，全部留空也可以继续。</p></div>' +
+      wordChecklistNoticeHtml(wc) +
+      '<div class="word-checklist-actions word-checklist-actions--invite">' +
+      '<button class="btn btn--primary" type="button" data-checklist-action="start"' + busyAttr + '>开始' + icon('arrow-right') + '</button>' +
+      '<button class="btn btn--outline" type="button" data-checklist-action="skip"' + busyAttr + '>' + esc(skipLabel) + '</button>' +
+      '</div>' +
+      wordChecklistErrorHtml(wc) +
+      '</div>';
+    return;
+  }
+
+  if (wc.mode === 'checklist') {
+    const items = Array.isArray(data.items) ? data.items : [];
+    const checked = wc.checked instanceof Set ? wc.checked : new Set();
+    const checkedCount = checked.size;
+    const list = items.map(function (item) {
+      const wordId = String(item.word_id || '');
+      const lemma = String(item.lemma || wordId);
+      const isChecked = checked.has(wordId) ? ' checked' : '';
+      return '<label class="word-checklist-row">' +
+        '<span class="word-checklist-lemma">' + esc(lemma) + '</span>' +
+        '<span class="word-checklist-choice"><input class="word-checklist-input" type="checkbox" value="' + esc(wordId) + '" data-checklist-word aria-label="认识 ' + esc(lemma) + '"' + isChecked + busyAttr + '><span class="word-checklist-recognize" aria-hidden="true">认识</span></span>' +
+        '</label>';
+    }).join('');
+    section.innerHTML = '<div class="word-checklist-card">' +
+      '<div class="word-checklist-head"><p class="folio">WORD CHECKLIST · 《' + book + '》</p>' +
+      '<h2 class="word-checklist-title" id="wordChecklistTitle" tabindex="-1">勾出你认识的词</h2>' +
+      '<p class="word-checklist-guide">勾出你确定认识的词。只是见过、猜得到意思或不确定的都留空；全部留空也可以继续。</p></div>' +
+      wordChecklistNoticeHtml(wc) +
+      '<p class="word-checklist-progress" role="status" aria-live="polite">已勾选 <strong id="wordChecklistCheckedCount">' + checkedCount + '</strong> 个词</p>' +
+      '<div class="word-checklist-list" role="group" aria-label="词汇清单">' + list + '</div>' +
+      '<div class="word-checklist-actions word-checklist-actions--checklist">' +
+      '<button class="btn btn--primary word-checklist-submit" id="wordChecklistSubmit" type="button" data-checklist-action="complete"' + busyAttr + (wc.submitting === 'complete' ? ' aria-busy="true"' : '') + '>' + esc(wc.submitting === 'complete' ? '正在提交…' : '跳过勾选的 ' + checkedCount + ' 个词') + '</button>' +
+      '<button class="btn btn--outline" type="button" data-checklist-action="skip"' + busyAttr + '>' + esc(wc.submitting === 'skip' ? '正在跳过…' : '先不测试') + '</button>' +
+      '<button class="btn btn--ghost word-checklist-back" type="button" data-checklist-action="back"' + busyAttr + '>返回</button>' +
+      '</div>' +
+      '<p class="word-checklist-helper">跳过后这些词会进入秒杀名单，不再安排学习和复习。之后可在秒杀名单里逐个恢复。</p>' +
+      wordChecklistErrorHtml(wc) +
+      '</div>';
+    return;
+  }
+
+  if (wc.mode === 'completed') {
+    const result = data.result || {};
+    const count = Number.isFinite(Number(result.checked_count)) ? Number(result.checked_count) : wordChecklistCheckedCount(wc);
+    section.innerHTML = '<div class="word-checklist-card word-checklist-card--result" role="status">' +
+      '<p class="folio">WORD CHECKLIST</p>' +
+      '<h2 class="word-checklist-title" id="wordChecklistTitle">已跳过 ' + count + ' 个词</h2>' +
+      '<p class="word-checklist-lead">你的选择已记下。被勾出的词可以在秒杀名单里逐个恢复；其余词不受影响。</p>' +
+      '<div class="word-checklist-actions">' +
+      '<a class="btn btn--primary" href="/app/review" data-go="review">开始今日学习' + icon('arrow-right') + '</a>' +
+      '<a class="btn btn--outline" href="/app/quick-known" data-go="quick-known">去秒杀名单</a>' +
+      '</div></div>';
+    return;
+  }
+
+  if (wc.mode === 'skipped') {
+    section.innerHTML = '<div class="word-checklist-card word-checklist-card--result" role="status">' +
+      '<p class="folio">WORD CHECKLIST</p>' +
+      '<h2 class="word-checklist-title" id="wordChecklistTitle">已跳过词汇清单</h2>' +
+      '<p class="word-checklist-lead">这次先不测试。不会有词被移出学习，之后也不会再自动邀请你填写这份清单。</p>' +
+      '<div class="word-checklist-actions">' +
+      '<a class="btn btn--primary" href="/app/review" data-go="review">开始今日学习' + icon('arrow-right') + '</a>' +
+      '</div></div>';
+    return;
+  }
+
+  section.hidden = true;
+  section.innerHTML = '';
+}
+
+async function reloadWordChecklistAfterConflict(notice) {
+  const wc = state.wordChecklist;
+  if (!wc) return;
+  try {
+    const data = await api('/srs/word-checklist');
+    if (state.wordChecklist !== wc) return;
+    applyWordChecklistFromData(wc, data, notice);
+    paintWordChecklist();
+  } catch (err) {
+    if (err && err.authLost) return;
+    if (state.wordChecklist !== wc) return;
+    wc.submitting = '';
+    wc.submitError = '词汇清单状态已变化，且暂时无法重新读取，请稍后重试。';
+    paintWordChecklist();
+  }
+}
+
+async function handleWordChecklistAction(action) {
+  const wc = state.wordChecklist;
+  if (!wc || wc.status !== 'ready' || !wc.data || wc.mode === 'hidden') return;
+  if (wc.submitting) return;
+
+  if (action === 'start') {
+    if (wc.mode !== 'invite') return;
+    wc.mode = 'checklist';
+    wc.checked = new Set();
+    wc.notice = '';
+    wc.submitError = '';
+    paintWordChecklist();
+    const title = $('#wordChecklistTitle');
+    if (title) title.focus({ preventScroll: true });
+    return;
+  }
+  if (action === 'back') {
+    if (wc.mode !== 'checklist') return;
+    wc.mode = 'invite';
+    wc.checked = new Set();
+    wc.notice = '';
+    wc.submitError = '';
+    paintWordChecklist();
+    return;
+  }
+  if (action !== 'complete' && action !== 'skip') return;
+  if (wc.mode !== 'checklist' && wc.mode !== 'invite') return;
+
+  const data = wc.data;
+  const checked = action === 'complete' && wc.checked instanceof Set ? Array.from(wc.checked) : [];
+  wc.submitting = action;
+  wc.submitError = '';
+  wc.notice = '';
+  paintWordChecklist();
+  try {
+    const body = action === 'complete'
+      ? { checklist_version: data.checklist_version || WORD_CHECKLIST_VERSION, book_id: data.book_id, checked_word_ids: checked }
+      : { checklist_version: data.checklist_version || WORD_CHECKLIST_VERSION, book_id: data.book_id };
+    const result = await api('/srs/word-checklist/' + (action === 'complete' ? 'complete' : 'skip'), { method: 'POST', body: body });
+    if (state.wordChecklist !== wc) return;
+    wc.submitting = '';
+    wc.checked = new Set();
+    wc.submitError = '';
+    wc.notice = '';
+    if (result && (result.state === 'completed' || result.state === 'skipped')) {
+      wc.status = 'ready';
+      wc.mode = result.state;
+      wc.data = result;
+    } else {
+      wc.status = 'ready';
+      wc.mode = 'hidden';
+      wc.data = null;
+    }
+    paintWordChecklist();
+  } catch (err) {
+    if (err && err.authLost) return;
+    if (state.wordChecklist !== wc) return;
+    wc.submitting = '';
+    wc.submitError = getErrorText(err);
+    paintWordChecklist();
+    if (err && err.status === 409) await reloadWordChecklistAfterConflict('清单状态已变化，已按服务端最新结果更新。');
+  }
+}
+
+function onWordChecklistChange(event) {
+  const input = event.target instanceof Element ? event.target.closest('[data-checklist-word]') : null;
+  if (!input) return;
+  const wc = state.wordChecklist;
+  if (!wc || wc.status !== 'ready' || wc.mode !== 'checklist' || wc.submitting) return;
+  if (!(wc.checked instanceof Set)) wc.checked = new Set();
+  const wordId = input.value;
+  if (input.checked) wc.checked.add(wordId); else wc.checked.delete(wordId);
+  paintWordChecklistCount();
+}
+
 async function renderToday(seq) {
+  state.wordChecklist = { status: 'loading', mode: '', data: null, checked: new Set(), submitting: '', submitError: '', notice: '' };
+  state.wordChecklistBookName = '';
+  paintWordChecklist();
   const jobs = [
     api('/srs/today'),
     api('/users/me/settings'),
@@ -580,13 +834,22 @@ async function renderToday(seq) {
     api('/srs/quick-known?page=1&page_size=1').catch(function (err) {
       if (err && err.authLost) throw err;
       return null;
+    }),
+    api('/srs/word-checklist').then(function (data) {
+      return { ok: true, data: data };
+    }).catch(function (err) {
+      if (err && err.authLost) throw err;
+      return { ok: false, error: err };
     })
   ];
   const results = await Promise.all(jobs);
   if (seq !== routeSeq) return;
-  const view = results[0], settings = results[1], streak = results[2], stats = results[3], books = results[4], articles = results[5], quick = results[6];
+  const view = results[0], settings = results[1], streak = results[2], stats = results[3], books = results[4], articles = results[5], quick = results[6], checklistResult = results[7];
   const page = $('#screen-today .page');
   if (!page) return;
+  const checklist = state.wordChecklist;
+  if (checklistResult.ok) applyWordChecklistFromData(checklist, checklistResult.data, '');
+  else applyWordChecklistFromData(checklist, null, '');
   const hasPlan = !!view.has_plan;
   const total = Number(view.total_items || 0);
   const answered = Number(view.answered_count || 0);
@@ -649,7 +912,7 @@ async function renderToday(seq) {
     if (n) n.textContent = isReview ? (hasPlan ? answered + ' / ' + total : '—') : (isQuickKnown ? (quickTotal === null ? '—' : formatCount(quickTotal)) : '—');
     if (sub) sub.textContent = isReview
       ? (hasPlan ? (view.closed ? '今日学习已完成' : '已完成 ' + answered + '，还有 ' + remaining + ' 个待完成') : '开始今日学习后生成计划')
-      : (isQuickKnown ? (quickTotal === null ? '暂时无法读取秒杀名单' : quickTotal > 0 ? '已秒了的词会留在这里，不再学习或复习' : '点「秒了」的词会出现在这里') : '');
+      : (isQuickKnown ? (quickTotal === null ? '暂时无法读取秒杀名单' : quickTotal > 0 ? '已秒了的词会留在这里，可逐个恢复到学习' : '点「秒了」的词会出现在这里') : '');
   });
 
   const streakNow = Number(streak.current || 0);
@@ -662,6 +925,7 @@ async function renderToday(seq) {
   if (streakFoot[1]) streakFoot[1].textContent = streak.active_today ? '今天已学习' : '今天还没学习';
 
   const currentBook = (books || []).filter(function (b) { return b.is_current; })[0] || (books || []).filter(function (b) { return settings.current_book_uid && b.id === settings.current_book_uid; })[0];
+  state.wordChecklistBookName = currentBook ? (currentBook.name || '当前词书') : '';
   const slipCover = $('#screen-today .book-slip .book-cover');
   const slipTitle = $('#today-book-title');
   const slipCount = $('#screen-today .book-slip-count');
@@ -708,6 +972,7 @@ async function renderToday(seq) {
   } else if (recommend) {
     recommend.hidden = true;
   }
+  paintWordChecklist();
   paintRailPlan(view);
   paintProfile();
 }
@@ -1830,7 +2095,7 @@ let studyState = null;
 let studySession = 0;
 
 const STUDY_CHOICES = {
-  instant: { label: '秒了', note: '已经记住，不再学习' },
+  instant: { label: '秒了', note: '已经记住，会移至秒杀名单' },
   unknown: { label: '不认识', note: '还没想起来' },
   known: { label: '认识', note: '知道它的意思' }
 };
@@ -2055,7 +2320,7 @@ function studyWordHeaderHtml(st) {
     '</div></header>';
 }
 function studySkippedNoteHtml() {
-  return '<div class="study-skipped-note" role="status">' + icon('check') + '<p>已移出学习和复习，不再出现。<a class="text-link" href="/app/quick-known" data-go="quick-known">去秒杀名单</a>找它。</p></div>';
+  return '<div class="study-skipped-note" role="status">' + icon('check') + '<p>已移出当前的学习和复习，之后可在秒杀名单里逐个恢复。<a class="text-link" href="/app/quick-known" data-go="quick-known">去秒杀名单</a>找它。</p></div>';
 }
 function studyNextFooter(st) {
   const errorHtml = st.nextError ? '<div class="study-inline-error study-next-error" role="alert"><p class="study-inline-title">还没有进入下一个</p><p>' + esc(st.nextError) + '</p></div>' : '';
@@ -2297,23 +2562,127 @@ function quickKnownPhoneticsHtml(word) {
   if (word.phonetic_us) bits.push('<span><b>US</b>' + esc(word.phonetic_us) + '</span>');
   return bits.length ? '<p class="quick-known-phon">' + bits.join('') + '</p>' : '';
 }
-async function renderQuickKnown(seq) {
+
+function quickKnownCurrentPage() {
   const raw = new URLSearchParams(location.search).get('page') || '1';
-  const page = /^[1-9][0-9]*$/.test(raw) ? Number(raw) : 1;
-  const data = await api('/srs/quick-known?page=' + page + '&page_size=20');
-  if (seq !== routeSeq) return;
+  return /^[1-9][0-9]*$/.test(raw) ? Number(raw) : 1;
+}
+
+function paintQuickKnownRestore(wordId) {
+  const body = $('#quickKnownBody');
+  if (!body || !wordId) return;
+  const restore = state.quickKnownRestores[wordId] || {};
+  $$('.quick-known-item', body).forEach(function (row) {
+    if (row.dataset.quickWord !== wordId) return;
+    const button = $('[data-quick-restore]', row);
+    if (!button) return;
+    button.disabled = !!restore.busy;
+    button.textContent = restore.busy ? '恢复中…' : '恢复';
+    button.setAttribute('aria-busy', restore.busy ? 'true' : 'false');
+    let error = $('.quick-known-restore-error', row);
+    if (restore.error) {
+      button.setAttribute('aria-describedby', 'quickRestoreError-' + wordId);
+      if (!error) {
+        error = document.createElement('p');
+        error.className = 'quick-known-restore-error';
+        error.id = 'quickRestoreError-' + wordId;
+        error.setAttribute('role', 'alert');
+        const meta = $('.quick-known-meta', row);
+        if (meta) meta.appendChild(error);
+      }
+      error.textContent = restore.error;
+    } else {
+      button.removeAttribute('aria-describedby');
+      if (error) error.remove();
+    }
+  });
+}
+
+function removeQuickKnownRow(wordId) {
+  const body = $('#quickKnownBody');
+  if (!body) return;
+  const row = $$('.quick-known-item', body).filter(function (item) { return item.dataset.quickWord === wordId; })[0];
+  if (!row) return;
+  row.remove();
+  state.quickKnownTotal = Math.max(0, Number(state.quickKnownTotal || 0) - 1);
+  setText('#quickKnownCount', '共 ' + formatCount(state.quickKnownTotal) + ' 个词');
+  const offset = (Math.max(1, Number(state.quickKnownPage || 1)) - 1) * Math.max(1, Number(state.quickKnownPageSize || 20));
+  $$('.quick-known-item', body).forEach(function (item, index) {
+    const number = $('.quick-known-index', item);
+    if (number) number.textContent = String(offset + index + 1).padStart(2, '0');
+  });
+}
+
+async function refreshQuickKnownAfterRestore(restored) {
+  const seq = routeSeq;
+  const page = quickKnownCurrentPage();
+  try {
+    const data = await api('/srs/quick-known?page=' + page + '&page_size=20');
+    if (seq !== routeSeq || routeNameFromLocation() !== 'quick-known') return;
+    const total = Number(data && data.total || 0);
+    const items = Array.isArray(data && data.items) ? data.items : [];
+    if (page > 1 && total > 0 && !items.length) {
+      navigate('quick-known', { page: page - 1 }, { replace: true });
+      return;
+    }
+    paintQuickKnown(data);
+  } catch (err) {
+    if (err && err.authLost) return;
+    if (seq !== routeSeq || routeNameFromLocation() !== 'quick-known') return;
+    toast((restored ? '恢复已提交，但名单刷新失败：' : '名单刷新失败：') + getErrorText(err), 'error');
+    const body = $('#quickKnownBody');
+    const rows = body ? $$('.quick-known-item', body) : [];
+    if (page > 1 && !rows.length && Number(state.quickKnownTotal || 0) > 0) {
+      navigate('quick-known', { page: page - 1 }, { replace: true });
+    } else if (!Number(state.quickKnownTotal || 0)) {
+      paintQuickKnown({ total: 0, page: 1, page_size: Number(state.quickKnownPageSize || 20), items: [] });
+    }
+  }
+}
+
+async function restoreQuickKnownWord(wordId) {
+  if (!wordId) return;
+  const existing = state.quickKnownRestores[wordId];
+  if (existing && existing.busy) return;
+  state.quickKnownRestores[wordId] = { busy: true, error: '' };
+  paintQuickKnownRestore(wordId);
+  let result;
+  try {
+    result = await api('/srs/quick-known/' + encodeURIComponent(wordId) + '/restore', { method: 'POST' });
+  } catch (err) {
+    if (err && err.authLost) { delete state.quickKnownRestores[wordId]; return; }
+    state.quickKnownRestores[wordId] = { busy: false, error: getErrorText(err) };
+    paintQuickKnownRestore(wordId);
+    return;
+  }
+  delete state.quickKnownRestores[wordId];
+  if (routeNameFromLocation() !== 'quick-known') return;
+  const restored = !!(result && result.restored === true);
+  if (restored) {
+    toast('已恢复学习；之后会按正常规则进入学习候选');
+    removeQuickKnownRow(wordId);
+  } else {
+    toast('这个词已不在秒杀名单中，已为你刷新名单。');
+  }
+  await refreshQuickKnownAfterRestore(restored);
+}
+
+function paintQuickKnown(data) {
   const total = Number(data && data.total || 0);
-  const current = Number(data && data.page || page);
+  const current = Math.max(1, Number(data && data.page || 1));
   const size = Math.max(1, Number(data && data.page_size || 20));
   const pages = Math.max(1, Math.ceil(total / size));
   const items = Array.isArray(data && data.items) ? data.items : [];
-  setText('#quickKnownSummary', '已记住、不再学习和复习的词。');
+  state.quickKnownTotal = total;
+  state.quickKnownPage = current;
+  state.quickKnownPageSize = size;
+  setText('#quickKnownSummary', '已记住的词会离开当前的学习和复习；之后可在这里逐个恢复到学习。');
   setText('#quickKnownCount', '共 ' + formatCount(total) + ' 个词');
   const body = $('#quickKnownBody');
   if (!body) return;
   if (!total) {
     body.innerHTML = '<div class="quick-known-empty"><p class="folio">QUICK KNOWN</p><h2 class="quick-known-empty-title">还没有「秒了」的词</h2>' +
-      '<p>在今日学习里点「秒了」，这个词会永久退出学习和复习，留在这里。</p>' +
+      '<p>在今日学习里点「秒了」，这个词会进入秒杀名单。之后可在名单里逐个恢复到学习。</p>' +
       '<div class="quick-known-empty-actions"><a class="btn btn--primary" href="/app/review" data-go="review">去今日学习' + icon('arrow-right') + '</a>' +
       '<a class="btn btn--outline" href="/app/today" data-go="today">回到今天</a></div></div>';
     paintProfile();
@@ -2326,13 +2695,22 @@ async function renderQuickKnown(seq) {
     paintProfile();
     return;
   }
-  const offset = (Math.max(1, current) - 1) * size;
+  const present = {};
+  items.forEach(function (item) { present[String(item.word_id || '')] = true; });
+  Object.keys(state.quickKnownRestores).forEach(function (id) {
+    if (!present[id]) delete state.quickKnownRestores[id];
+  });
+  const offset = (current - 1) * size;
   const listHtml = items.map(function (item, index) {
     const word = item.word || null;
+    const wordId = String(item.word_id || '');
     const lemma = word && word.lemma ? word.lemma : (item.word_id || '未知词条');
     const pos = word && word.pos ? '<span class="pos">' + esc(word.pos) + '</span>' : '';
     const gloss = word && word.gloss_zh ? esc(word.gloss_zh) : '<span class="quick-known-missing-copy">暂无词条信息</span>';
-    return '<article class="quick-known-item">' +
+    const restore = state.quickKnownRestores[wordId] || {};
+    const errorHtml = restore.error ? '<p class="quick-known-restore-error" id="quickRestoreError-' + esc(wordId) + '" role="alert">' + esc(restore.error) + '</p>' : '';
+    const describedBy = restore.error ? ' aria-describedby="quickRestoreError-' + esc(wordId) + '"' : '';
+    return '<article class="quick-known-item" data-quick-word="' + esc(wordId) + '">' +
       '<span class="quick-known-index">' + String(offset + index + 1).padStart(2, '0') + '</span>' +
       '<div class="quick-known-main">' +
       '<div class="quick-known-lemma-row"><h2 class="quick-known-lemma">' + esc(lemma) + '</h2>' + pos + '</div>' +
@@ -2340,7 +2718,9 @@ async function renderQuickKnown(seq) {
       '<p class="quick-known-gloss">' + gloss + '</p>' +
       (word ? '' : '<p class="quick-known-id">' + esc(item.word_id || '') + '</p>') +
       '</div>' +
-      '<div class="quick-known-meta"><span>不再复习</span><time datetime="' + esc(item.skipped_at || '') + '">' + esc(formatDateTime(item.skipped_at)) + '</time></div>' +
+      '<div class="quick-known-meta"><span>不再复习</span><time datetime="' + esc(item.skipped_at || '') + '">' + esc(formatDateTime(item.skipped_at)) + '</time>' +
+      '<button class="btn btn--outline btn--sm quick-known-restore" type="button" data-quick-restore="' + esc(wordId) + '" aria-label="恢复 ' + esc(lemma) + ' 到学习" aria-busy="' + (restore.busy ? 'true' : 'false') + '"' + (restore.busy ? ' disabled' : '') + describedBy + '>' + (restore.busy ? '恢复中…' : '恢复') + '</button>' +
+      errorHtml + '</div>' +
       '</article>';
   }).join('');
   const prev = '<button class="btn btn--outline btn--sm" type="button" data-quick-page="' + (current - 1) + '"' + (current > 1 ? '' : ' disabled') + '>' + icon('arrow-left') + '上一页</button>';
@@ -2348,6 +2728,13 @@ async function renderQuickKnown(seq) {
   body.innerHTML = '<div class="quick-known-list">' + listHtml + '</div>' +
     '<nav class="quick-known-pagination" aria-label="秒杀名单分页">' + prev + '<span class="pager-status">第 ' + current + ' / ' + pages + ' 页</span>' + next + '</nav>';
   paintProfile();
+}
+
+async function renderQuickKnown(seq) {
+  const page = quickKnownCurrentPage();
+  const data = await api('/srs/quick-known?page=' + page + '&page_size=20');
+  if (seq !== routeSeq) return;
+  paintQuickKnown(data);
 }
 /* @@INIT@@ */
 function bootAuth() {
@@ -2402,6 +2789,10 @@ initApp();
 
 document.addEventListener('click', function (event) {
   try { onGlobalClick(event); }
+  catch (err) { if (!(err && err.authLost)) toast(getErrorText(err), 'error'); }
+});
+document.addEventListener('change', function (event) {
+  try { onWordChecklistChange(event); }
   catch (err) { if (!(err && err.authLost)) toast(getErrorText(err), 'error'); }
 });
 window.addEventListener('popstate', function () { handleRoute(); });
