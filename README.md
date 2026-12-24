@@ -71,8 +71,9 @@ app/tokens.css        颜色/字族令牌
 app/fonts/            自托管字体子集
 server.mjs            零依赖本地静态 + 同源 API 代理
 reader/               Reader SPA（React 19、TypeScript、Vite 7）
-package.json          npm run dev / start / check（无第三方依赖）
-design/ docs/         设计依据与历史文档（不是运行入口）
+package.json          npm run dev / start / check / test（无第三方依赖）
+tests/                可随仓库复现的零依赖文案断言（npm test，Node 内置测试运行器）
+design/ docs/         设计依据与历史文档（不是运行入口；生词本旧口径已被新设计稿取代，以本 README 与运行页面为准）
 app-shots/            早期本地演示的旧截图，不代表当前 API 版本
 app/data.js           旧本地演示数据，当前未引用，生产不分发
 .local/               验收入口、QA 脚本与诊断，已被 gitignore
