@@ -616,9 +616,9 @@ async function renderToday(seq) {
   if (!hasPlan) {
     dueNumber.textContent = String(Number(settings.daily_remember_limit || 0));
     headline = '个词，等你开始';
-    subline = '今日计划尚未建立，点击开始后按当天词库安排。';
+    subline = '今日计划尚未建立；开始后会先排到期复习，再优先安排生词本里的词。';
     actionLabel = '开始今日学习';
-    hint = '开始后会安排今天要学的词，计划当天固定。';
+    hint = '开始后会安排今天要学的词，计划当天固定；生成后再收藏的词只影响下一次新建计划。';
   } else if (!view.closed) {
     dueNumber.textContent = String(remaining);
     headline = '个词还等你完成';
@@ -960,7 +960,7 @@ async function renderWord(seq) {
     '<div class="word-layout"><div class="word-body">' + (sections.length ? sections.join('') : '<div class="word-empty-note"><p>词库里还没有这个词的释义与例句。</p></div>') + '</div>',
     '<aside class="word-side" aria-label="你的学习印记"><section class="footprint" aria-labelledby="footprint-heading"><div class="footprint-top"><div><p class="footprint-eyebrow">你的学习印记</p><h2 id="footprint-heading">' + esc(heading) + '</h2></div>' + stamp + '</div>',
     '<div class="state-rows">' + stateRows + '</div>',
-    '<p class="footprint-note">生词本只是收藏夹。收藏、查看或移除，都不会改变这个词的复习计划。</p></section>' + sourceNote + '</aside></div>'
+    '<p class="footprint-note">收藏的词会优先安排进后续新建的学习计划，单次最多占每日任务的一半；今天已生成的计划不会改变，也不等于明天一定学到。</p></section>' + sourceNote + '</aside></div>'
   ].join('');
   page.innerHTML = html;
   paintProfile();
@@ -979,7 +979,7 @@ async function toggleSavedWord(wordId) {
   const buttons = $$('[data-save-word]').filter(function (btn) { return btn.dataset.saveWord === wordId; });
   const saved = buttons.some(function (btn) { return btn.getAttribute('aria-pressed') === 'true'; });
   if (saved) {
-    const ok = await askConfirm('移出生词本', '移除后如果想再次收藏，需要重新加入。这个操作不会改变该词的复习计划。', '移出');
+    const ok = await askConfirm('移出生词本', '移除后如果想再次收藏，需要重新加入。之后新建的学习计划不再优先安排它；今天已生成的计划不会改变。', '移出');
     if (!ok) return;
   }
   saveBusy.add(wordId);
@@ -988,7 +988,7 @@ async function toggleSavedWord(wordId) {
     if (saved) await api('/srs/notebook/' + encodeURIComponent(wordId), { method: 'DELETE' });
     else await api('/srs/notebook/add', { method: 'POST', body: { word_id: wordId, source: 'manual' } });
     setSaveButton(wordId, !saved);
-    toast(saved ? '已从生词本移除。' : '已加入生词本。它只是收藏，不会自动进入今天的学习计划。');
+    toast(saved ? '已从生词本移除。之后新建的学习计划不再优先安排它。' : '已加入生词本。之后新建的学习计划会优先安排它，单次最多占每日任务的一半；今天已生成的计划不变，也不等于明天一定学到。');
   } catch (err) {
     if (!(err && err.authLost)) toast(getErrorText(err), 'error');
   } finally {
@@ -1392,7 +1392,7 @@ function renderNotebookFromState() {
     empty.hidden = filtered.length > 0;
     if (!filtered.length) empty.innerHTML = all.length
       ? '这个来源下还没有词。换一个来源看看。'
-      : '这里还没有词。<a class="text-link" href="/app/read" data-go="read">去读一小篇</a>';
+      : '这里还没有词。把词收藏在这里，之后新建的学习计划会优先安排它。<a class="text-link" href="/app/read" data-go="read">去读一小篇</a>';
   }
   let pager = document.getElementById('notebookPagination');
   if (!pager && list && list.parentNode) {
@@ -1412,21 +1412,21 @@ function renderNotebookFromState() {
   const foot = $('#notebookFootCount');
   if (foot) foot.textContent = String(filtered.length);
   const footSpans = $$('.notebook-foot > span');
-  if (footSpans.length > 1) footSpans[footSpans.length - 1].textContent = '移除会立即生效；生词本只是收藏，不会改变复习计划。';
+  if (footSpans.length > 1) footSpans[footSpans.length - 1].textContent = '移除会立即生效；之后新建的学习计划不再优先安排它，今天已生成的计划不变。';
 }
 
 async function removeNotebookWord(wordId) {
   if (!wordId) return;
   const detail = notebookDetailsCache.get(wordId) || null;
   const name = (detail && detail.lemma) || wordId;
-  const ok = await askConfirm('移出生词本', '把「' + name + '」从生词本移除？这只会取消收藏，不会改变该词的复习计划。', '移出');
+  const ok = await askConfirm('移出生词本', '把「' + name + '」从生词本移除？移除后，之后新建的学习计划不再优先安排它；今天已生成的计划不会改变。', '移出');
   if (!ok) return;
   try {
     await api('/srs/notebook/' + encodeURIComponent(wordId), { method: 'DELETE' });
     notebookItemsCache = notebookItemsCache.filter(function (it) { return it.word_id !== wordId; });
     notebookDetailsCache.delete(wordId);
     renderNotebookFromState();
-    toast('已移出生词本。');
+    toast('已移出生词本。之后新建的学习计划不再优先安排它。');
   } catch (err) {
     if (!(err && err.authLost)) toast(getErrorText(err), 'error');
   }
@@ -1919,7 +1919,7 @@ function studyCompleteHtml(view) {
   return '<section class="study-complete" tabindex="-1" data-study-complete>' +
     '<p class="result-eyebrow">TODAY, COMPLETE</p>' +
     '<h1 class="study-complete-title" tabindex="-1">' + (hasDone ? '今天的词，都见过了。' : '今天没有安排词。') + '</h1>' +
-    '<p class="study-complete-copy">' + (hasDone ? '今天完成了 ' + answered + ' / ' + total + ' 个词。<br>需要回看的词，会在合适的时候再来。' : '可以到词书里挑一本想读的词书，或者明天再来看看。') + '</p>' +
+    '<p class="study-complete-copy">' + (hasDone ? '今天完成了 ' + answered + ' / ' + total + ' 个词。<br>需要回看的词，会在合适的时候再来。' : '可以到词书里挑一本想读的词书，或在生词本里收藏想学的词；之后新建的学习计划会优先安排收藏的词。') + '</p>' +
     '<div class="result-actions"><a class="btn btn--primary" href="/app/today" data-go="today">回到今天' + icon('arrow-right') + '</a>' +
     '<a class="btn btn--outline" href="/app/quick-known" data-go="quick-known">秒杀名单</a></div></section>';
 }

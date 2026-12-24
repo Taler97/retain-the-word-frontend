@@ -359,10 +359,14 @@ describe('WordLookup', () => {
     const dialog = await screen.findByRole('dialog', { name: 'recommended' });
     const addButton = await within(dialog).findByRole('button', { name: '加入生词本' });
     expect(addButton).toBeEnabled();
+    expect(
+      within(dialog).getByText('收藏的词会优先安排进后续新建的学习计划，单次最多占每日任务的一半；今天已经生成的计划不会改变，也不等于明天一定学到。'),
+    ).toBeInTheDocument();
     fireEvent.click(addButton);
     const addedButton = await within(dialog).findByRole('button', { name: '已加入生词本' });
     expect(addedButton).toBeDisabled();
     expect(screen.getAllByText('已加入生词本').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('已加入生词本：后续新建的学习计划会优先安排它。')).toBeInTheDocument();
     const addRequests = requests.filter((request) => request.pathname === '/read/articles/a_lookup/notebook');
     expect(addRequests).toHaveLength(1);
     expect(addRequests[0].body).toEqual({ word_ids: ['w_00000001'] });
