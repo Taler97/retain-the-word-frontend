@@ -217,7 +217,7 @@ function resetChrome() {
 }
 function paintRailPlan(view) {
   if (!view) return;
-  const countText = view.has_plan ? (Number(view.answered_count || 0) + ' / ' + Number(view.total_items || 0) + ' 已完成') : '今日计划未开始';
+  const countText = view.has_plan ? (Number(view.answered_count || 0) + ' / ' + Number(view.total_items || 0) + (view.closed ? ' 已完成' : ' 已答')) : '今日计划未开始';
   $$('.rail-plan-count').forEach(function (el) { el.textContent = countText; });
   const pct = view.has_plan && Number(view.total_items || 0) > 0 ? Math.min(100, Math.round(Number(view.answered_count || 0) / Number(view.total_items) * 100)) : 0;
   $$('.rail-plan-bar span').forEach(function (el) { el.style.width = pct + '%'; });
@@ -410,6 +410,7 @@ function setDocumentTitle(name) {
   document.title = (ROUTE_TITLES[name] || '留住') + ' · 留住';
 }
 function setNav(name) {
+  $$('.quick-total').forEach(el => { el.textContent = ''; });
   const mapped = name === 'new' ? 'review' : name;
   $$('[data-nav]').forEach(function (el) {
     if (el.dataset.nav === mapped) el.setAttribute('aria-current', 'page');
@@ -569,147 +570,138 @@ function readQueryFromLocation() {
   return { sort: sort, level: level, page: page };
 }
 
-async function renderToday(seq) {
-  const jobs = [
-    api('/srs/today'),
-    api('/users/me/settings'),
-    api('/srs/streak'),
-    api('/stats/today'),
-    api('/srs/books'),
-    api('/read/articles?sort=recommended&page=1&page_size=1'),
-    api('/srs/quick-known?page=1&page_size=1').catch(function (err) {
-      if (err && err.authLost) throw err;
-      return null;
-    })
-  ];
-  const results = await Promise.all(jobs);
-  if (seq !== routeSeq) return;
-  const view = results[0], settings = results[1], streak = results[2], stats = results[3], books = results[4], articles = results[5], quick = results[6];
-  const page = $('#screen-today .page');
-  if (!page) return;
-  const hasPlan = !!view.has_plan;
-  const total = Number(view.total_items || 0);
+function paintTodayPlan(view, settings, needsBook) {
   const answered = Number(view.answered_count || 0);
-  const remaining = Math.max(0, total - answered);
-  const day = view.local_date || stats.date || ymdToday();
-  const quickTotal = quick && quick.total !== null && quick.total !== undefined ? Number(quick.total) : null;
-
-  let summary = formatDateCN(day);
-  if (!hasPlan) summary += ' · 今日计划尚未开始';
-  else if (view.closed) summary += ' · 今日学习已完成';
-  else summary += ' · 已完成 ' + answered + ' / ' + total;
-  setText('#screen-today .page-summary', summary);
-  setText('#screen-today .page-side-note', '连续学习 ' + Number(streak.current || 0) + ' 天');
-  setText('#screen-today .folio', 'TODAY · ' + formatYmdDots(day));
-
-  const progressLink = $('#screen-today .due-top a.text-link');
-  if (progressLink) {
-    progressLink.setAttribute('href', '/app/progress');
-    progressLink.innerHTML = (hasPlan ? '已完成 ' + answered + ' / ' + total : '今日尚未建立计划') + icon('chevron-right');
-  }
-
-  const dueCount = $('#screen-today .due-count');
-  const dueNumber = $('#screen-today .due-number');
-  const dueHeading = $('#due-heading');
-  const dueCaption = $('#screen-today .due-caption span');
-  let headline, subline, actionLabel, hint, hrefProgressLabel;
-  if (!hasPlan) {
-    dueNumber.textContent = String(Number(settings.daily_remember_limit || 0));
-    headline = '个词，等你开始';
-    subline = '今日计划尚未建立，点击开始后按当天词库安排。';
-    actionLabel = '开始今日学习';
-    hint = '开始后会安排今天要学的词，计划当天固定。';
-  } else if (!view.closed) {
-    dueNumber.textContent = String(remaining);
-    headline = '个词还等你完成';
-    subline = '今日计划共 ' + total + ' 个，已完成 ' + answered + ' 个。';
-    actionLabel = '继续今日学习';
-    hint = '点选「秒了」「不认识」「认识」后先看词条详情，再进入下一个。';
+  const total = Number(view.total_items || 0);
+  const hasPlan = view.has_plan;
+  const detail = view.current_head?.phase === 'detail';
+  const quota = settings?.daily_remember_limit;
+  const track = $('#day-track');
+  const start = $('#day-start');
+  let label = '开始学习';
+  let route = 'review';
+  let amount;
+  if (hasPlan && total) {
+    amount = '<strong>' + answered + '</strong><span>/ ' + total + ' 词</span>' +
+      '<small>' + (view.closed ? '已完成' : '已答 ' + Math.round(answered / total * 100) + '%') + '</small>';
+    if (view.closed) {
+      route = 'read';
+      label = '去阅读';
+    } else if (detail) {
+      label = '继续查看详情';
+    } else if (answered) {
+      label = '继续学习';
+    }
+  } else if (needsBook) {
+    amount = '先选一本词书';
+    route = 'books';
+    label = '选择词书';
+  } else if (hasPlan) {
+    amount = '今天没有待学的词';
+    route = 'read';
+    label = '去阅读';
   } else {
-    dueNumber.textContent = String(answered);
-    headline = '个词，今日已完成';
-    subline = '今日学习已收尾，完成 ' + answered + ' / ' + total + '。';
-    actionLabel = '查看今日学习';
-    hint = '今天的学习已经收尾。下次到期时再见面。';
+    amount = quota ? '<strong>' + Number(quota) + '</strong><span>词</span><small>每日目标</small>' : '准备开始今天的学习';
   }
-  if (dueNumber) dueNumber.textContent = String(dueNumber.textContent || '0');
-  if (dueHeading) dueHeading.textContent = headline;
-  if (dueCaption) dueCaption.textContent = subline;
-  if (dueCount) dueCount.setAttribute('aria-label', headline ? (dueNumber.textContent + ' ' + headline) : '');
-  setText('#screen-today .due-hint', hint);
+  $('#day-amount').innerHTML = amount;
+  track.hidden = !hasPlan || !total;
+  track.setAttribute('aria-valuemax', String(total || 1));
+  track.setAttribute('aria-valuenow', String(answered));
+  $('span', track).style.width = progressPct(answered, total) + '%';
+  start.dataset.go = route;
+  start.href = '/app/' + route;
+  start.innerHTML = label + icon('arrow-right');
+  start.hidden = false;
+}
 
-  const actionButton = $('#screen-today .due-actions .btn');
-  if (actionButton) actionButton.innerHTML = esc(actionLabel) + icon('arrow-right');
-  const rows = $$('#screen-today .due-row');
-  rows.forEach(function (row) {
-    const isReview = row.dataset.go === 'review';
-    const isQuickKnown = row.dataset.go === 'quick-known';
-    const n = $('.n', row);
-    const sub = $('.due-row-sub', row);
-    if (n) n.textContent = isReview ? (hasPlan ? answered + ' / ' + total : '—') : (isQuickKnown ? (quickTotal === null ? '—' : formatCount(quickTotal)) : '—');
-    if (sub) sub.textContent = isReview
-      ? (hasPlan ? (view.closed ? '今日学习已完成' : '已完成 ' + answered + '，还有 ' + remaining + ' 个待完成') : '开始今日学习后生成计划')
-      : (isQuickKnown ? (quickTotal === null ? '暂时无法读取秒杀名单' : quickTotal > 0 ? '已秒了的词会留在这里，不再学习或复习' : '点「秒了」的词会出现在这里') : '');
-  });
+function paintTodayArticle(articles) {
+  const link = $('#day-article');
+  const item = articles?.items?.[0];
+  if (!item?.article_uid) {
+    delete link.dataset.readerUid;
+    link.dataset.go = 'read';
+    link.href = '/app/read';
+    link.innerHTML = (articles ? '暂无推荐，浏览文章' : '推荐暂不可用，前往阅读') + icon('arrow-right');
+    return;
+  }
+  delete link.dataset.go;
+  link.dataset.readerUid = item.article_uid;
+  link.href = '/reader/articles/' + encodeURIComponent(item.article_uid);
+  const meta = [
+    levelLabel(item.level),
+    item.word_count != null && item.word_count + ' 词',
+    item.new_word_count != null && item.new_word_count + ' 个生词',
+    item.estimated_minutes != null && '约 ' + item.estimated_minutes + ' 分钟'
+  ].filter(Boolean);
+  link.innerHTML = '<img src="./town.webp" alt=""><div><h3>' + esc(item.title || '未命名文章') +
+    '</h3><p>' + esc(meta.join(' · ')) + '</p><span>开始阅读' + icon('arrow-right') + '</span></div>';
+}
 
-  const streakNow = Number(streak.current || 0);
-  setText('#screen-today .streak-figure strong', String(streakNow));
-  setText('#screen-today .streak-figure span', '天连续');
-  const dots = $$('#screen-today .streak-days i');
-  dots.forEach(function (dot, index) { dot.classList.toggle('is-on', index >= dots.length - Math.min(streakNow, dots.length)); });
-  const streakFoot = $$('#screen-today .streak-foot span');
-  if (streakFoot[0]) streakFoot[0].textContent = '最长 ' + Number(streak.longest || 0) + ' 天';
-  if (streakFoot[1]) streakFoot[1].textContent = streak.active_today ? '今天已学习' : '今天还没学习';
+function paintTodayStats(stats) {
+  for (const [id, value] of [['new', stats?.new_learned], ['reviewed', stats?.reviewed_count], ['mastered', stats?.mastered_count]]) {
+    $('#day-' + id).innerHTML = value == null ? '—' : formatCount(value) + '<small>词</small>';
+  }
+  setText('#day-rate', formatPercent(stats?.correct_rate).replace('.0%', '%'));
+}
 
-  const currentBook = (books || []).filter(function (b) { return b.is_current; })[0] || (books || []).filter(function (b) { return settings.current_book_uid && b.id === settings.current_book_uid; })[0];
-  const slipCover = $('#screen-today .book-slip .book-cover');
-  const slipTitle = $('#today-book-title');
-  const slipCount = $('#screen-today .book-slip-count');
-  const slipTrack = $('#screen-today .book-slip .progress-track');
-  if (currentBook) {
-    if (slipCover) slipCover.innerHTML = '<span class="cover-kicker">' + esc(String(currentBook.category || 'BOOK').toUpperCase()) + '</span><span class="cover-rule"></span><span class="cover-title">' + esc(truncate(currentBook.name || '当前词书', 12)) + '</span><span class="cover-foot"><span>RETAIN</span><span>01</span></span>';
-    if (slipTitle) slipTitle.textContent = currentBook.name || '当前词书';
-    if (slipCount) slipCount.textContent = '已学 ' + formatCount(currentBook.learned_count) + ' / ' + formatCount(currentBook.total_count) + ' 词 · ' + Math.round(Number(currentBook.progress || 0)) + '%';
-    if (slipTrack) {
-      slipTrack.setAttribute('aria-valuenow', String(Math.round(Number(currentBook.progress || 0))));
-      slipTrack.setAttribute('aria-label', (currentBook.name || '词书') + '学习进度');
-      const fill = $('span', slipTrack); if (fill) fill.style.width = Number(currentBook.progress || 0) + '%';
-    }
+function paintTodayBook(book, available) {
+  const slot = $('#day-book');
+  if (book) {
+    const progress = bookProgressLabel(book);
+    slot.innerHTML = bookCoverMarkup(book, 0, false) + '<div><h3>' + esc(book.name) +
+      '</h3><div class="book-progress-label">' + progress.label + '</div>' + progress.bar + '</div>';
   } else {
-    if (slipCover) slipCover.innerHTML = '<span class="cover-kicker">BOOK</span><span class="cover-rule"></span><span class="cover-title">还没有<br>当前词书</span><span class="cover-foot"><span>RETAIN</span><span>01</span></span>';
-    if (slipTitle) slipTitle.textContent = '还没有选择当前词书';
-    if (slipCount) slipCount.textContent = '去词书页挑一本适合你的词书';
-    if (slipTrack) {
-      slipTrack.setAttribute('aria-valuenow', '0');
-      slipTrack.setAttribute('aria-label', '还没有选择当前词书');
-      const fill = $('span', slipTrack); if (fill) fill.style.width = '0%';
-    }
+    slot.innerHTML = (available ? '选择一本词书' : '词书暂不可用，查看书架') + icon('arrow-right');
   }
+}
 
-  const recommend = $('#screen-today .recommend');
-  const article = articles && articles.items && articles.items[0];
-  if (article) {
-    if (recommend) recommend.hidden = false;
-    setText('#screen-today .recommend-folio', '阅读推荐 · ' + levelLabel(article.level));
-    setText('#screen-today .recommend-title', article.title || '未命名文章');
-    setText('#screen-today .recommend-deck', '作者：' + (article.author || '未注明') + (article.license ? ' · 许可：' + article.license : ''));
-    const meta = $('#screen-today .recommend-meta');
-    if (meta) meta.innerHTML = '<span>' + esc(article.word_count == null ? '—' : article.word_count + ' 词') + '</span><span>' + esc((article.new_word_count == null ? '—' : article.new_word_count) + ' 个新词 · ' + formatPercent(article.new_word_rate)) + '</span><span>' + esc(article.estimated_minutes == null ? '—' : '约 ' + article.estimated_minutes + ' 分钟') + '</span>';
-    const recLink = $('#screen-today .recommend-actions a.btn');
-    if (recLink) {
-      recLink.removeAttribute('data-go');
-      recLink.dataset.readerUid = article.article_uid;
-      recLink.setAttribute('href', '/reader/articles/' + encodeURIComponent(article.article_uid));
-      recLink.innerHTML = '开始阅读' + icon('arrow-right');
-      recLink.setAttribute('aria-label', '阅读 ' + (article.title || '推荐文章'));
-    }
-    setText('#screen-today .recommend-actions .label-quiet', article.has_canvas ? '已有阅读画布' : '在阅读器中查看全文');
-    setHidden('#screen-today .recommend-art', true);
-  } else if (recommend) {
-    recommend.hidden = true;
-  }
+async function renderToday(seq) {
+  // Optional requests never hold an existing plan behind the loading overlay.
+  // api() already handles expired sessions by changing routeSeq.
+  const optional = path => api(path).catch(() => null);
+  const booksReady = Promise.all([optional('/users/me/settings'), optional('/srs/books')]);
+  const quickReady = optional('/srs/quick-known?page=1&page_size=1');
+  const streakReady = optional('/srs/streak');
+  const statsReady = optional('/stats/today');
+  const articleReady = optional('/read/articles?sort=recommended&page=1&page_size=1');
+  const view = await api('/srs/today');
+  if (seq !== routeSeq) return;
+  const day = view.local_date || ymdToday();
+  setText('#day-date', formatDateCN(day).replace('，', ' · ')).dateTime = day;
   paintRailPlan(view);
   paintProfile();
+  paintTodayStats(null);
+  setText('#day-streak', '查看学习记录');
+  setText('#day-book', '正在读取词书…');
+  const link = setText('#day-article', '正在读取推荐…');
+  delete link.dataset.readerUid;
+  link.dataset.go = 'read';
+  link.href = '/app/read';
+  if (view.has_plan && view.total_items) {
+    paintTodayPlan(view);
+    setLoading(false);
+  }
+  await Promise.all([
+    booksReady.then(([settings, books]) => {
+      if (seq !== routeSeq) return;
+      const book = books?.find(b => b.is_current) || books?.find(b => b.id === settings?.current_book_uid);
+      if (!view.has_plan || !view.total_items) {
+        paintTodayPlan(view, settings, books && !book && !settings?.current_book_uid);
+        setLoading(false);
+      }
+      paintTodayBook(book, !!books);
+    }),
+    quickReady.then(quick => {
+      if (seq === routeSeq && quick?.total != null) {
+        $$('.quick-total').forEach(el => { el.textContent = formatCount(quick.total); });
+      }
+    }),
+    streakReady.then(streak => {
+      if (seq === routeSeq && streak) setText('#day-streak', '连续学习 ' + streak.current + ' 天');
+    }),
+    statsReady.then(stats => { if (seq === routeSeq) paintTodayStats(stats); }),
+    articleReady.then(articles => { if (seq === routeSeq) paintTodayArticle(articles); })
+  ]);
 }
 
 async function renderRead(seq) {
@@ -1111,23 +1103,19 @@ function setAuthMode(mode, keepError) {
   authMode = mode === 'register' ? 'register' : 'login';
   const isRegister = authMode === 'register';
   const title = $('#auth-form-title');
-  if (title) title.innerHTML = isRegister ? '第一次来到页边，<br>从一词开始。' : '再见到你，<br>刚好。';
+  if (title) title.textContent = isRegister ? '创建账号' : '欢迎回来';
   const kicker = $('#screen-auth .auth-kicker');
   if (kicker) kicker.textContent = isRegister ? 'CREATE ACCOUNT' : 'WELCOME BACK';
   const sub = $('#screen-auth .auth-form-sub');
-  if (sub) sub.innerHTML = isRegister ? '注册后即可保存生词本、学习计划与统计。<br>你的词、你的页边，从今天开始。' : '登录后继续今天的阅读与复习。<br>你的词、你的页边，都还在。';
+  if (sub) sub.textContent = isRegister ? '用邮箱注册，同步学习记录和生词本。' : '登录后继续今天的学习与阅读。';
   const submit = $('#authForm .auth-submit');
-  if (submit) submit.innerHTML = (isRegister ? '创建账号' : '进入今天') + icon('arrow-right');
-  const divider = $('#screen-auth .auth-divider span');
-  if (divider) divider.textContent = isRegister ? '已经有账号？' : '新来的？';
+  if (submit) submit.innerHTML = (isRegister ? '创建账号' : '登录') + icon('arrow-right');
   const register = $('#screen-auth .auth-register');
   if (register) register.innerHTML = isRegister
     ? '已经有账号？ <button class="auth-register-button" type="button" id="createAccount">回到登录</button>'
-    : '第一次来到页边？ <button class="auth-register-button" type="button" id="createAccount">创建一个账号</button>';
+    : '还没有账号？ <button class="auth-register-button" type="button" id="createAccount">创建一个账号</button>';
   const legal = $('#screen-auth .auth-legal');
-  if (legal) legal.innerHTML = isRegister
-    ? '账号用于保存你的学习记录，并同步到登录同一账号的设备。<br>密码为 8–128 位，请不要重复使用其他网站的密码。'
-    : '登录后会获取你的学习记录与生词本。<br>还没有账号？先创建一个，再回来开始学习。';
+  if (legal) legal.hidden = !isRegister;
   const nickField = $('#auth-nickname-field');
   if (nickField) nickField.hidden = !isRegister;
   const nickInput = $('#auth-nickname');
@@ -1582,7 +1570,7 @@ async function renderProgress(seq) {
   const longest = Number(streak.longest || 0);
   const activeToday = !!streak.active_today;
   if (cells[0]) cells[0].innerHTML = '<div class="stat-label">今日新学</div><div class="stat-value">' + esc(formatCount(stats.new_learned)) + '<small>词</small></div><p class="stat-note">每日任务上限 <b>' + esc(limit) + ' 词</b></p>';
-  if (cells[1]) cells[1].innerHTML = '<div class="stat-label">今日复习</div><div class="stat-value">' + esc(formatCount(reviewedCount)) + '<small>词</small></div><p class="stat-note">' + (hasPlan ? '今日已完成 <b>' + esc(studyAnswered) + ' / ' + esc(studyTotal) + ' 词</b>' : '今日计划尚未生成') + '</p>';
+  if (cells[1]) cells[1].innerHTML = '<div class="stat-label">今日复习</div><div class="stat-value">' + esc(formatCount(reviewedCount)) + '<small>词</small></div><p class="stat-note">' + (hasPlan ? '今日已答 <b>' + esc(studyAnswered) + ' / ' + esc(studyTotal) + ' 词</b>' : '今日计划尚未生成') + '</p>';
   if (cells[2]) cells[2].innerHTML = '<div class="stat-label">正确率</div><div class="stat-value">' + (hasRate ? esc((Number(rate) * 100).toFixed(1)) + '<small>%</small>' : '—') + '</div><p class="stat-note">' + (hasRate ? '今日已提交复习中，非「重来」的占比' : '今天还没有有效复习') + '</p>';
   if (cells[3]) cells[3].innerHTML = '<div class="stat-label">连续学习</div><div class="stat-value">' + esc(formatCount(streakDays)) + '<small>天</small></div><p class="stat-note">最长 <b>' + esc(longest) + ' 天</b> · ' + (activeToday ? '今天已学习' : '今天还未学习') + '</p>';
 
