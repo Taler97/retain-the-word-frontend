@@ -40,30 +40,30 @@
 :root {
   color-scheme: light;
 
-  /* One cool-warm neutral ramp, like uncoated card stock. */
-  --paper: #f2f1ec;
-  --sheet: #fbfaf6;
-  --sheet-2: #eae8e1;
-  --ink: #1b1f1c;
-  --ink-2: #444b46;
-  --ink-3: #646b65;
-  --rule: #dcd9d0;
-  --rule-strong: #c4c2b8;
+  /* Cool neutrals and blue ink. */
+  --paper: #f6f8fb;
+  --sheet: #ffffff;
+  --sheet-2: #edf1f7;
+  --ink: #172b46;
+  --ink-2: #43556d;
+  --ink-3: #617188;
+  --rule: #e2e8f0;
+  --rule-strong: #c0cdda;
 
   /* Library stamp blue — the only accent. */
-  --accent: #235679;
-  --accent-strong: #17425f;
-  --accent-soft: #e3edf3;
-  --accent-line: #b7cddb;
-  --accent-pale: #b9d3e2;
+  --accent: #205eb2;
+  --accent-strong: #164987;
+  --accent-soft: #e8f1ff;
+  --accent-line: #9cbdec;
+  --accent-pale: #bcd7f8;
 
   /* Semantic colour carries meaning only. */
   --success: #2f614b;
   --danger: #9e3f30;
 
   /* Clothbound covers: content objects, not UI chrome. */
-  --cover-forest: #234139;
-  --cover-forest-ink: #f0ead9;
+  --cover-forest: #1f4775;
+  --cover-forest-ink: #fff0cc;
   --cover-ochre: #8a6337;
   --cover-ochre-ink: #f8f1e2;
   --cover-slate: #2e485d;
@@ -85,7 +85,7 @@
   --t-fast: 140ms;
   --t-base: 200ms;
 
-  --rail-w: 248px;
+  --rail-w: 222px;
   --page-pad: 48px;
 }
 

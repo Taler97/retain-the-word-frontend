@@ -6,6 +6,8 @@
 
 ## 入口与路由
 
+手机底栏为今天、阅读、生词本、进度、我的。词书和秒杀名单可从今天和我的进入。阅读器点词悬浮窗覆盖在原文之上。
+
 - 生产入口：`/app/today`；未登录会跳到 `/app/login`，登录后回到原目标。
 - 页面：`/app/login`、`/app/today`、`/app/read`、`/app/review`（`/app/new` 同义）、`/app/quick-known`、`/app/word?word_id=...`、`/app/notebook`、`/app/books`、`/app/progress`、`/app/settings`。
 - 文章打开 `/reader/articles/<article_uid>`，由独立 Reader SPA 渲染。
@@ -14,10 +16,10 @@
 ## 已接入的真实行为
 
 - **账户**：`POST /auth/login`、`POST /auth/email/code`（向邮箱发送 6 位注册验证码）、`POST /auth/register`（邮箱、8–128 密码、可选昵称、6 位邮箱验证码）、`POST /auth/refresh`、`GET /auth/me`；验证码入口只在注册时显示，发送后有冷却倒计时；登录不要求验证码。「记住我」把会话放 localStorage，否则放 sessionStorage；401 时自动刷新一次，失败回登录页。打开 Reader 时把 access token 和用户摘要写入 sessionStorage 的 `retain_reader.access_token` / `retain_reader.user`；Reader 的登录态也可反向供本应用采用。
-- **今天**：`GET /srs/today` 只读查看计划，不会因为打开页面就建计划；同时读取设置、streak、`/stats/today`、当前词书和一篇推荐。没有计划时按 `daily_remember_limit` 显示今日名额。
+- **今天**：`GET /srs/today` 只读查看计划，不会因为打开页面就建计划；同时读取设置、streak、`/stats/today`、当前词书和一篇推荐。没有计划时按 `daily_remember_limit` 显示每日目标，未选词书时引导选书。已有计划按 `answered_count / total_items` 展示答题进度，最后一词停在详情时仍可继续，`closed` 后引导阅读。统计和推荐独立加载。
 - **今日学习**：进入 `/app/review` 时先读 `GET /srs/today`，没有当天计划才 `POST /srs/study/enter`。每张单词卡展示「秒了 / 不认识 / 认识」三选一：点击后用 `performance.now()` 计算 `elapsed_ms`（上限 10000）并提交 `{word_uid, choice, elapsed_ms, operation_id}`，不向服务端回传 rating。10 秒到点只停表、不自动提交，三个选项仍可点。answer 成功前「下一个」不可用；网络错误 / 503 会锁定已选 payload，重试用同一个 `operation_id`。`POST /srs/study/next` 只带 `{word_uid}`，从不计入或触发计算；结果、完成页进度与当前词条均以服务端响应为准。409 / 10002 会重新进入最新队列。
-- **词条详情**：answer 成功后进入同词的详情页（释义、例句、词形与词根、近反义词），并读取 `GET /words/{id}`；字段缺失显示「暂无」。刷新时 `current_head.phase === detail` 直接回到详情页，不再计时。详情加载失败或 404 不会撤销已接受的答案：仍可「下一个」，重试只重读词条。停在详情页时进度计入 `answered_count`，`next` 之后进入下一个词或完成页。
-- **秒了与秒杀名单**：所有词都有「秒了」选项。服务端会将它永久移出学习和复习，仍计当天完成；`/app/quick-known` 用 `GET /srs/quick-known?page=&page_size=` 分页展示词条、词性、释义和秒了时间，有加载失败、空态与越界页提示，不提供恢复入口。今日页也显示秒杀名单总数。
+- **词条详情**：answer 成功后进入同词的详情页（释义、例句、词形与词根、近反义词），并读取 `GET /words/{id}`；仅展示有内容的分组，全部为空时显示「暂无详细资料」。刷新时 `current_head.phase === detail` 直接回到详情页，不再计时。详情加载失败或 404 不会撤销已接受的答案：仍可「下一个」，重试只重读词条。停在详情页时进度计入 `answered_count`，`next` 之后进入下一个词或完成页。
+- **秒了与秒杀名单**：所有词都有「秒了」选项。服务端会将它移出学习和复习候选，仍计当天完成；`/app/quick-known` 用 `GET /srs/quick-known?page=&page_size=` 分页展示词条、词性、释义和秒了时间，有加载失败、空态与越界页提示，每行通过无请求体的 `POST /srs/quick-known/{word_id}/restore` 恢复为未学候选。不会插入今日计划或恢复旧掌握度。今日页也显示秒杀名单总数。
 - **阅读列表**：`GET /read/articles` 分页、排序（推荐 / 最新）与难度筛选，主内容来自服务端；每篇进入 Reader。
 - **词条与生词本**：`GET /words/{id}` 的真实释义、例句、词形、关系与 `GET /srs/state/{id}` 掌握状态；`/srs/notebook` 分页按来源筛选，词条页可加入或移出生词本（`source: manual`）。移除前会确认，不再有本地「5 秒撤销」。
 - **词书**：`GET /srs/books`、`POST /srs/books/{id}/join`。切换当前词书前用对话框确认；已有词与今天已生成的学习计划保留。
@@ -55,7 +57,7 @@ npm run dev
 
 ## 生产部署
 
-- 将 `app/index.html`、`main.js`、`app.css`、`styles.css`、`tokens.css`、`fonts/` 放到 `/opt/app/`；`app/data.js` 是早期本地演示的遗留数据，不被加载，也不要打进发布包。
+- 将 `app/index.html`、`main.js`、`app.css`、`styles.css`、`tokens.css`、`lake.webp`、`town.webp`、`fonts/` 放到 `/opt/app/`；`app/data.js` 是早期本地演示的遗留数据，不被加载，也不要打进发布包。
 - 在 `reader/` 执行 `npm ci && npm run build`，把 `reader/dist/` 的**内容**复制到 `/opt/reader/`（保留 `index.html` 与 `assets/`）；网关 `/reader/` 静态托管并回退到 `/reader/index.html`，配置见后端仓库的 `deploy/gateway/nginx.conf`。
 - 网关还需要 `/app/` 的 SPA 回退（找不到文件回 `/app/index.html`）与后端 API 同源反代；参考配置在后端仓库的 `deploy/gateway/nginx.conf`。当前配置在 `/app/` 上加 CSP 等响应头，并允许 `style-src 'unsafe-inline'` 与自托管字体 / data 图片。
 - 部署依赖后端统一学习流程 v3（`/srs/study/answer`、`/srs/study/next`、`GET /srs/quick-known` 与 `/train/fsrs/compute-batch`）、user `daily_remember_limit`、stats `study_attempts` 导出和阅读画布；如果 `stats-service` 的客户端没有 `srs:attempts:export` scope，进度页会收到 403。语法 parse 还需在 read-service 的受保护 env 配置 `GRAMMAR_LLM_API_KEY`；没有 key 时只有该接口返回 `502 / 90004`，不是前端故障。
@@ -66,7 +68,7 @@ npm run dev
 app/index.html        登录与应用屏的静态骨架（数据由 JS 载入）
 app/main.js           路由、API 客户端、学习状态机与各页渲染
 app/app.css           后加的状态、对话框、加载、学习结果与错误样式
-app/styles.css        v2 原视觉与响应式基线
+app/styles.css        应用布局、今日学习卡片与响应式样式
 app/tokens.css        颜色/字族令牌
 app/fonts/            自托管字体子集
 server.mjs            零依赖本地静态 + 同源 API 代理
@@ -79,6 +81,8 @@ app/data.js           旧本地演示数据，当前未引用，生产不分发
 ```
 
 ## 验证与已知边界
+
+首页测试复用 Reader 已有的 jsdom 开发依赖。在 `reader/` 运行 `npm ci` 后，回仓库根目录执行 `node --test tests/today.test.mjs`。测试使用本地接口样例，覆盖计划、详情恢复、统计、推荐和失败重试。
 
 2026-12-19 用本地静态站点 + 网络 mock 在 Chrome 以 1440×1100 和 390×844 两个视口跑完整浏览器 QA：124/124 通过，覆盖三选一提交与真实 10 秒倒计时（到点不自动提交）、answer 后详情与同词刷新、详情失败 / 404 仍可下一个、next 503 重试、最后一条 answer 的 503 重试与整批回滚、秒杀名单分页 / 空态 / 越界、Today 与 Progress 的 v3 字段，以及移动端无横向溢出。空 `correct_rate` 显示 「—」，没有未捕获页面错误。这是 mock 验收，不等于生产验证；测试脚本只在本机 `.local/`，没有随仓库分发。
 

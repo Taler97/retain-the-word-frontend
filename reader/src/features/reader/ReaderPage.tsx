@@ -18,6 +18,7 @@ export function ReaderPage({ articleUid }: ReaderPageProps) {
   return (
     <div className="reader-page">
       <div className="reader-nav">
+        <a className="app-reading-link" href="/app/read">← 返回阅读</a>
         <Link to="/reader/" className="back-link">
           <span aria-hidden="true">←</span> 返回文章列表
         </Link>

@@ -471,6 +471,11 @@ export function ReaderWorkspace({
 
   return (
     <div className="reader-workspace">
+      <nav className="reading-jumps" aria-label="阅读工具">
+        <button type="button" onClick={() => stageRef.current?.closest('.reader-main')?.scrollIntoView()}>正文</button>
+        <button type="button" onClick={() => document.querySelector('.reader-side')?.scrollIntoView()}>标注</button>
+        <button type="button" onClick={() => document.querySelector(selection ? '.selection-panel' : '.grammar-panel')?.scrollIntoView()}>AI 语法</button>
+      </nav>
       <SelectionPanel
         selection={selection}
         parseState={parseState}
