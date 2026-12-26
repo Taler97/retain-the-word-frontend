@@ -719,6 +719,7 @@ export function WordLookup({ article, rootRef, onClearSelection }: WordLookupPro
                 {lookup.addError ? (
                   <p className="word-pop__error" role="alert">{lookup.addError}</p>
                 ) : null}
+                <a className="button word-pop__detail" href={`/app/word?word_id=${encodeURIComponent(word.word_id)}`}>查看词条</a>
                 <button
                   type="button"
                   className="button button--primary word-pop__add"

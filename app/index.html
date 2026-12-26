@@ -21,6 +21,7 @@
   <symbol id="i-medal" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6.5"/><path d="m7.5 14-1 7.5 5.5-3 5.5 3-1-7.5M10 9l1.5 1.5L14 8"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-13h-8z"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9.5 2-.7 2.5-2 .9-2.4-.7L2 9l1.9 1.8v2.4L2 15l2.4 4.3 2.4-.7 2 .9.7 2.5h5l.7-2.5 2-.9 2.4.7L22 15l-1.9-1.8v-2.4L22 9l-2.4-4.3-2.4.7-2-.9-.7-2.5z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+  <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></symbol>
   <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.5 4.3 3.5 4.5v14c5-.2 7 .5 8.5 2 1.5-1.5 3.5-2.2 8.5-2v-14c-5-.2-7 .5-8.5 2Z"/><path d="M12 6.5v14"/></symbol>
   <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4.5h12v16l-6-3.8-6 3.8z"/></symbol>
@@ -55,7 +56,7 @@
   <aside class="rail" aria-label="主导航">
     <a class="brand" href="/app/today" data-go="today" aria-label="留住 · 回到今天">
       <svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 40"><path fill="#2365bc" d="M1 8Q10 7 19 14V35Q12 29 1 30Z"/><path fill="#5598e3" d="M39 8Q30 7 21 14V35Q28 29 39 30Z"/><path fill="#184b96" d="M21 14Q23 6 33 2L33 24Q25 26 21 35Z"/></svg>
-      <span class="brand-text"><span class="brand-name">Retain</span></span>
+      <span class="brand-text"><span class="brand-name">Lword</span></span>
     </a>
     <nav class="rail-nav" aria-label="主要页面">
       <p class="rail-label">每日</p>
@@ -120,7 +121,7 @@
               <h2 id="day-book-title">当前词书</h2>
               <a data-go="books" href="/app/books">管理词书<svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
             </div>
-            <a class="day-feature" id="day-book" href="/app/books" data-go="books"></a>
+            <a class="day-feature" id="day-book" aria-label="管理当前词书" href="/app/books" data-go="books"></a>
           </section>
           <section aria-labelledby="day-article-title">
             <div class="day-heading">
@@ -130,7 +131,7 @@
             <a class="day-feature" id="day-article" href="/app/read" data-go="read"></a>
           </section>
         </div>
-        <a class="day-quick" href="/app/quick-known" data-go="quick-known">秒杀名单 <span class="quick-total"></span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+        <a class="day-quick" href="/app/quick-known" data-go="quick-known"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><span>秒杀名单</span><span class="quick-total"></span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
       </div>
     </main>
 
@@ -162,7 +163,7 @@
         </section>
         <section class="shelf-section" aria-labelledby="shelf-heading">
           <div class="shelf-head">
-            <div><h2 id="shelf-heading">适合此刻的你</h2><p class="shelf-head-note">正在读取文章列表…</p></div>
+            <div><h2 id="shelf-heading">文章列表</h2><p class="shelf-head-note">正在读取文章列表…</p></div>
             <div class="shelf-controls"></div>
 
           </div>
@@ -185,7 +186,7 @@
         <header class="page-head">
           <div>
             <h1 class="page-title">生词本</h1>
-            <p class="page-summary">把遇见的词留在这里。收藏，不改变复习计划。</p>
+            <p class="page-summary">按最近收藏时间排列</p>
           </div>
           <div class="page-side"><span class="page-side-note" id="notebook-total">共 — 个词</span></div>
         </header>
@@ -203,10 +204,10 @@
         <p class="notebook-empty" id="notebook-empty" hidden>这里还没有词。<a class="text-link" href="/app/read" data-go="read">去读一小篇</a></p>
         <div class="note-bar">
           <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
-          <p><strong>这里只是一个收藏夹。</strong>加入生词本不会改变复习计划，也不会加入次日队列；学习仍从「今天」和词书里的计划开始。</p>
+          <p>收藏与移除都不改变今天已生成的计划。</p>
           <a class="text-link" href="/app/books" data-go="books">看看我的词书 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
         </div>
-        <div class="notebook-foot"><span>按最近加入排序 · <span id="notebookFootCount">0</span> 条收藏</span><span>移除会立即生效；生词本只用于收藏，不会改变复习计划。</span></div>
+        <div class="notebook-foot"><span>按最近加入排序 · <span id="notebookFootCount">0</span> 条收藏</span><span>移除不会改变今天的计划。</span></div>
       </div>
     </main>
 
@@ -327,7 +328,7 @@
           <div class="page">
             <header class="page-head">
               <div>
-                <h1 class="page-title" id="settings-title">设置</h1>
+                <h1 class="page-title" id="settings-title"><span class="phone-only">我的</span><span class="wide-only">设置</span></h1>
                 <p class="page-summary">把每天的节奏，调成你愿意回来的样子。</p>
               </div>
               <div class="page-side">
@@ -336,13 +337,17 @@
               </div>
             </header>
 
+            <nav class="phone-only personal-links" aria-label="我的词汇">
+              <a href="/app/books" data-go="books"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span>我的词书<small id="myBook"></small></span></a>
+              <a href="/app/quick-known" data-go="quick-known"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg>秒杀名单</a>
+            </nav>
             <div class="settings-layout">
               <div class="settings-sheet">
                 <section class="settings-group" aria-labelledby="routine-title">
                   <div class="settings-group-head">
                     <span class="settings-num" aria-hidden="true">01</span>
                     <div>
-                      <h2 id="routine-title">每天的节奏</h2>
+                      <h2 id="routine-title">学习设置</h2>
                       <p>每天安排多少个词，以及学习时提醒的方式。</p>
                     </div>
                   </div>
@@ -370,7 +375,7 @@
                   <div class="setting-row">
                     <div class="toggle-copy">
                       <span class="setting-name" id="autoPopupLabel">辨析自动弹出</span>
-                      <p class="setting-desc">是否在阅读时自动弹出词义辨析。这个开关会跟随你的账号保存。</p>
+                      <p class="setting-desc">仅保存偏好，阅读器暂未启用。</p>
                     </div>
                     <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="autoPopupLabel" id="autoPopupSwitch"></button>
                   </div>
@@ -468,9 +473,8 @@
       <a class="tabbar-link" href="/app/today" data-go="today" data-nav="today" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg><span>今天</span></a>
       <a class="tabbar-link" href="/app/read" data-go="read" data-nav="read"><svg class="icon" aria-hidden="true"><use href="#i-book-open"></use></svg><span>阅读</span></a>
       <a class="tabbar-link" href="/app/notebook" data-go="notebook" data-nav="notebook"><svg class="icon" aria-hidden="true"><use href="#i-note"></use></svg><span>生词本</span></a>
-      <a class="tabbar-link" href="/app/books" data-go="books" data-nav="books"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg><span>词书</span></a>
       <a class="tabbar-link" href="/app/progress" data-go="progress" data-nav="progress"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span>进度</span></a>
-      <a class="tabbar-link" href="/app/settings" data-go="settings" data-nav="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>设置</span></a>
+      <a class="tabbar-link" href="/app/settings" data-go="settings" data-nav="settings"><svg class="icon" aria-hidden="true"><use href="#i-me"></use></svg><span>我的</span></a>
     </nav>
 </div><!-- /.app -->
 
@@ -489,7 +493,7 @@
     <section class="auth-art" aria-label="留住，把读到的留下来。">
       <a class="brand" href="/app/today" data-go="today" aria-label="留住 · 回到今天">
         <svg class="brand-mark" aria-hidden="true" viewBox="0 0 40 40"><path fill="#2365bc" d="M1 8Q10 7 19 14V35Q12 29 1 30Z"/><path fill="#5598e3" d="M39 8Q30 7 21 14V35Q28 29 39 30Z"/><path fill="#184b96" d="M21 14Q23 6 33 2L33 24Q25 26 21 35Z"/></svg>
-        <span class="brand-text"><span class="brand-name">Retain</span></span>
+        <span class="brand-text"><span class="brand-name">Lword</span></span>
       </a>
       <p class="auth-title">读到的，留下来。</p>
     </section>

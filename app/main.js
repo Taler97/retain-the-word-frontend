@@ -106,7 +106,7 @@ function levelModifier(level) {
   return ['easy', 'moderate', 'challenging', 'hard'].indexOf(level) >= 0 ? level : 'easy';
 }
 function sourceLabel(source) {
-  return ({ reading: '来自阅读', srs: '来自学习', manual: '手动收藏' })[source] || source || '收藏';
+  return ({ reading: '来自阅读', srs: '来自词书', manual: '手动收藏' })[source] || source || '收藏';
 }
 function newOperationId() {
   try {
@@ -407,13 +407,16 @@ function navigate(name, params, opts) {
 
 const ROUTE_TITLES = { today: '今天', read: '阅读', word: '单词', notebook: '生词本', books: '词书', progress: '进度', settings: '设置', review: '今日学习', new: '今日学习', 'quick-known': '秒杀名单', auth: '登录' };
 function setDocumentTitle(name) {
-  document.title = (ROUTE_TITLES[name] || '留住') + ' · 留住';
+  document.title = (ROUTE_TITLES[name] || '留住') + ' · Lword';
 }
 function setNav(name) {
   $$('.quick-total').forEach(el => { el.textContent = ''; });
   const mapped = name === 'new' ? 'review' : name;
   $$('[data-nav]').forEach(function (el) {
-    if (el.dataset.nav === mapped) el.setAttribute('aria-current', 'page');
+    const destination = el.classList.contains('tabbar-link')
+      ? ({ books: 'settings', 'quick-known': 'settings', word: 'notebook' }[mapped] || mapped)
+      : mapped;
+    if (el.dataset.nav === destination) el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
   });
 }
@@ -503,6 +506,8 @@ function onGlobalClick(event) {
   if (create) { event.preventDefault(); setAuthMode(authMode === 'login' ? 'register' : 'login'); return; }
   const forgot = target.closest('#forgotPassword');
   if (forgot) { event.preventDefault(); showAuthError('暂时没有自助找回密码入口，请联系管理员协助重置。'); return; }
+  const restore = target.closest('[data-restore-word]');
+  if (restore) { event.preventDefault(); restoreQuickWord(restore); return; }
   const quickPage = target.closest('[data-quick-page]');
   if (quickPage) {
     event.preventDefault();
@@ -601,7 +606,7 @@ function paintTodayPlan(view, settings, needsBook) {
     route = 'read';
     label = '去阅读';
   } else {
-    amount = quota ? '<strong>' + Number(quota) + '</strong><span>词</span><small>每日目标</small>' : '准备开始今天的学习';
+    amount = quota ? '<strong>' + Number(quota) + '</strong><span>词</span><small>计划上限</small>' : '准备开始今天的学习';
   }
   $('#day-amount').innerHTML = amount;
   track.hidden = !hasPlan || !total;
@@ -672,6 +677,7 @@ async function renderToday(seq) {
   paintProfile();
   paintTodayStats(null);
   setText('#day-streak', '查看学习记录');
+  $('.day-streak').removeAttribute('title');
   setText('#day-book', '正在读取词书…');
   const link = setText('#day-article', '正在读取推荐…');
   delete link.dataset.readerUid;
@@ -697,7 +703,9 @@ async function renderToday(seq) {
       }
     }),
     streakReady.then(streak => {
-      if (seq === routeSeq && streak) setText('#day-streak', '连续学习 ' + streak.current + ' 天');
+      if (seq !== routeSeq || !streak) return;
+      setText('#day-streak', '连续学习 ' + streak.current + ' 天');
+      $('.day-streak').title = '最长 ' + streak.longest + ' 天 · ' + (streak.active_today ? '今天已学习' : '今天还未学习');
     }),
     statsReady.then(stats => { if (seq === routeSeq) paintTodayStats(stats); }),
     articleReady.then(articles => { if (seq === routeSeq) paintTodayArticle(articles); })
@@ -952,7 +960,7 @@ async function renderWord(seq) {
     '<div class="word-layout"><div class="word-body">' + (sections.length ? sections.join('') : '<div class="word-empty-note"><p>词库里还没有这个词的释义与例句。</p></div>') + '</div>',
     '<aside class="word-side" aria-label="你的学习印记"><section class="footprint" aria-labelledby="footprint-heading"><div class="footprint-top"><div><p class="footprint-eyebrow">你的学习印记</p><h2 id="footprint-heading">' + esc(heading) + '</h2></div>' + stamp + '</div>',
     '<div class="state-rows">' + stateRows + '</div>',
-    '<p class="footprint-note">生词本只是收藏夹。收藏、查看或移除，都不会改变这个词的复习计划。</p></section>' + sourceNote + '</aside></div>'
+    '<p class="footprint-note">收藏和移除不会改变今天已生成的计划。</p></section>' + sourceNote + '</aside></div>'
   ].join('');
   page.innerHTML = html;
   paintProfile();
@@ -971,7 +979,7 @@ async function toggleSavedWord(wordId) {
   const buttons = $$('[data-save-word]').filter(function (btn) { return btn.dataset.saveWord === wordId; });
   const saved = buttons.some(function (btn) { return btn.getAttribute('aria-pressed') === 'true'; });
   if (saved) {
-    const ok = await askConfirm('移出生词本', '移除后如果想再次收藏，需要重新加入。这个操作不会改变该词的复习计划。', '移出');
+    const ok = await askConfirm('移出生词本', '移除后如果想再次收藏，需要重新加入。今天已生成的计划不变。', '移出');
     if (!ok) return;
   }
   saveBusy.add(wordId);
@@ -980,7 +988,7 @@ async function toggleSavedWord(wordId) {
     if (saved) await api('/srs/notebook/' + encodeURIComponent(wordId), { method: 'DELETE' });
     else await api('/srs/notebook/add', { method: 'POST', body: { word_id: wordId, source: 'manual' } });
     setSaveButton(wordId, !saved);
-    toast(saved ? '已从生词本移除。' : '已加入生词本。它只是收藏，不会自动进入今天的学习计划。');
+    toast(saved ? '已从生词本移除。' : '已加入生词本，今天的计划不变。');
   } catch (err) {
     if (!(err && err.authLost)) toast(getErrorText(err), 'error');
   } finally {
@@ -1400,14 +1408,14 @@ function renderNotebookFromState() {
   const foot = $('#notebookFootCount');
   if (foot) foot.textContent = String(filtered.length);
   const footSpans = $$('.notebook-foot > span');
-  if (footSpans.length > 1) footSpans[footSpans.length - 1].textContent = '移除会立即生效；生词本只是收藏，不会改变复习计划。';
+  if (footSpans.length > 1) footSpans[footSpans.length - 1].textContent = '移除不会改变今天的计划。';
 }
 
 async function removeNotebookWord(wordId) {
   if (!wordId) return;
   const detail = notebookDetailsCache.get(wordId) || null;
   const name = (detail && detail.lemma) || wordId;
-  const ok = await askConfirm('移出生词本', '把「' + name + '」从生词本移除？这只会取消收藏，不会改变该词的复习计划。', '移出');
+  const ok = await askConfirm('移出生词本', '把「' + name + '」从生词本移除？取消收藏不会改变今天已生成的计划。', '移出');
   if (!ok) return;
   try {
     await api('/srs/notebook/' + encodeURIComponent(wordId), { method: 'DELETE' });
@@ -1496,7 +1504,7 @@ function renderBooksFromState() {
     + '<div class="book-current-copy">'
     + '<p class="book-cat">' + esc(mainBook.category || '词汇词书') + (mainBook.difficulty ? ' · 难度 ' + esc(mainBook.difficulty) : '') + '</p>'
     + '<h2 class="book-title">' + esc(mainBook.name || '未命名词书') + '</h2>'
-    + '<p class="book-desc">' + esc(mainBook.description || '这本词书还没有补充介绍。') + '</p>'
+    + '<p class="book-desc">' + esc(mainBook.description || '') + '</p>'
     + '<div class="book-progress-label">' + main.label + '</div>' + main.bar
     + '<div class="book-actions">' + mainAction + '</div></div></article>';
   const side = filtered.filter(function (book) { return book !== mainBook; });
@@ -1509,7 +1517,7 @@ function renderBooksFromState() {
         + bookCoverMarkup(book, index, false)
         + '<div><p class="book-cat">' + esc(book.category || '词汇词书') + (book.difficulty ? ' · 难度 ' + esc(book.difficulty) : '') + '</p>'
         + '<h3 class="book-title">' + esc(book.name || '未命名词书') + '</h3>'
-        + '<p class="book-desc">' + esc(book.description || '这本词书还没有补充介绍。') + '</p>'
+        + '<p class="book-desc">' + esc(book.description || '') + '</p>'
         + '<div class="book-progress-label">' + bar.label + '</div>' + bar.bar
         + '<div class="book-actions"><button class="btn btn--outline" type="button" data-set-book="' + esc(book.id) + '">设为当前词书</button></div></div></article>';
     }).join('') + '</div>'
@@ -1571,7 +1579,7 @@ async function renderProgress(seq) {
   const activeToday = !!streak.active_today;
   if (cells[0]) cells[0].innerHTML = '<div class="stat-label">今日新学</div><div class="stat-value">' + esc(formatCount(stats.new_learned)) + '<small>词</small></div><p class="stat-note">每日任务上限 <b>' + esc(limit) + ' 词</b></p>';
   if (cells[1]) cells[1].innerHTML = '<div class="stat-label">今日复习</div><div class="stat-value">' + esc(formatCount(reviewedCount)) + '<small>词</small></div><p class="stat-note">' + (hasPlan ? '今日已答 <b>' + esc(studyAnswered) + ' / ' + esc(studyTotal) + ' 词</b>' : '今日计划尚未生成') + '</p>';
-  if (cells[2]) cells[2].innerHTML = '<div class="stat-label">正确率</div><div class="stat-value">' + (hasRate ? esc((Number(rate) * 100).toFixed(1)) + '<small>%</small>' : '—') + '</div><p class="stat-note">' + (hasRate ? '今日已提交复习中，非「重来」的占比' : '今天还没有有效复习') + '</p>';
+  if (cells[2]) cells[2].innerHTML = '<div class="stat-label">正确率</div><div class="stat-value">' + (hasRate ? esc((Number(rate) * 100).toFixed(1)) + '<small>%</small>' : '—') + '</div><p class="stat-note">' + (hasRate ? '仅统计复习记录' : '今天还没有有效复习') + '</p>';
   if (cells[3]) cells[3].innerHTML = '<div class="stat-label">连续学习</div><div class="stat-value">' + esc(formatCount(streakDays)) + '<small>天</small></div><p class="stat-note">最长 <b>' + esc(longest) + ' 天</b> · ' + (activeToday ? '今天已学习' : '今天还未学习') + '</p>';
 
   const points = Array.isArray(curve.points) ? curve.points : [];
@@ -1618,7 +1626,7 @@ async function renderProgress(seq) {
   const masteryTotal = $('#screen-progress .mastery-total strong');
   if (masteryTotal) masteryTotal.textContent = formatCount(total);
   setText('#screen-progress .mastery-panel .panel-sub', total ? '共 ' + formatCount(total) + ' 个词的掌握度分布' : '还没有掌握度记录');
-  setText('#screen-progress .progress-footnote span', '新学按当天首次学习的词数计（包含评「重来」）；复习按已提交的复习次数计。正确率只统计已经提交的复习，还没有记录时显示为 —。');
+  setText('#screen-progress .progress-footnote span', '正确率来自复习记录，与今日作答进度分开统计。没有复习记录时显示为 —。');
 }
 
 
@@ -1649,6 +1657,7 @@ function paintSettingsBook() {
   if (!holder) return;
   const books = Array.isArray(state.settingsBooks) ? state.settingsBooks : [];
   const current = books.filter(function (book) { return book.is_current; })[0] || null;
+  setText('#myBook', current ? current.name : '选择词书');
   if (!current) {
     holder.innerHTML = '<div><div class="aside-book-title">尚未选择词书</div><p class="aside-book-meta">选择一本词书，开始安排每天要记住的词。</p><a class="text-link" href="/app/books" data-go="books">选择词书 ' + icon('arrow-right') + '</a></div>';
     return;
@@ -1726,13 +1735,13 @@ async function renderSettings(seq) {
 
   setText('#screen-settings .page-side-note', '新的设置从下一次生成今日计划时生效');
   setText('#newWordsLabel', '每日任务词数');
-  setText('#newWordsDesc', '每天最多安排多少个词（5–50）。改动从下一次生成今日计划时生效，今天已生成的计划不会被改写。');
+  setText('#newWordsDesc', '下次生成计划时生效，今天已生成的计划不变。');
   setText('#autoPopupLabel', '辨析自动弹出');
   const autoCopy = $('#autoPopupLabel') && $('#autoPopupLabel').closest('.toggle-copy');
-  if (autoCopy) { const d = autoCopy.querySelector('.setting-desc'); if (d) d.textContent = '是否在阅读时自动弹出词义辨析。这个开关会跟随你的账号保存。'; }
+  if (autoCopy) { const d = autoCopy.querySelector('.setting-desc'); if (d) d.textContent = '仅保存偏好，阅读器暂未启用。'; }
   setText('#studyHintLabel', '学习提示');
   const hintCopy = $('#studyHintLabel') && $('#studyHintLabel').closest('.toggle-copy');
-  if (hintCopy) { const d = hintCopy.querySelector('.setting-desc'); if (d) d.textContent = '是否允许在学习时使用提示。提示内容尚未开放，这里会保存你的偏好。'; }
+  if (hintCopy) { const d = hintCopy.querySelector('.setting-desc'); if (d) d.textContent = '仅保存偏好，提示内容暂未开放。'; }
   setText('#saveHint', '改动后按钮会亮起。保存时只写入改过的设置。');
   setText('#screen-settings .settings-aside-note', '设置会保存到你的账号并同步到登录设备。每日任务词数只影响之后生成的计划，不会改写今天已经生成的计划。');
 
@@ -1818,7 +1827,7 @@ let studyState = null;
 let studySession = 0;
 
 const STUDY_CHOICES = {
-  instant: { label: '秒了', note: '已经记住，不再学习' },
+  instant: { label: '秒了', note: '移出学习，可恢复' },
   unknown: { label: '不认识', note: '还没想起来' },
   known: { label: '认识', note: '知道它的意思' }
 };
@@ -2014,17 +2023,29 @@ function studyDetailSectionsHtml(word, lemma) {
   const relationHtml = relationGroups.length ? relationGroups.map(function (group) {
     const items = group.items.map(function (item) {
       const tail = item.gloss_zh || item.pos || '';
-      return '<div class="relation-item"><strong>' + esc(item.lemma || item.word_id) + '</strong><span>' + esc(tail) + '</span></div>';
+      const title = '<strong>' + esc(item.lemma || item.word_id) + '</strong><span>' + esc(tail) + '</span>';
+      return item.word_id
+        ? '<a class="relation-item" href="/app/word?word_id=' + encodeURIComponent(item.word_id) + '" data-word-id="' + esc(item.word_id) + '">' + title + '</a>'
+        : '<div class="relation-item">' + title + '</div>';
     }).join('');
     return '<div class="relation-group"><p class="relation-label">' + esc(group.label) + '</p><div class="relation-items">' + items + '</div></div>';
   }).join('') : '<p class="study-detail-empty">暂无近反义词</p>';
 
-  return '<section class="entry-section study-entry-section" aria-labelledby="study-meaning-heading"><div class="entry-aside"><p class="entry-no">01</p><h2 id="study-meaning-heading">释义</h2></div>' + senseHtml + '</section>' +
-    '<section class="entry-section study-entry-section" aria-labelledby="study-context-heading"><div class="entry-aside"><p class="entry-no">02</p><h2 id="study-context-heading">例句</h2></div>' + exampleHtml + '</section>' +
-    '<section class="entry-section study-entry-section" aria-labelledby="study-family-heading"><div class="entry-aside"><p class="entry-no">03</p><h2 id="study-family-heading">词形与词根</h2></div><div class="study-family-groups">' +
-    '<div class="study-detail-group"><h3 class="study-minor-title">词形变化</h3>' + formsHtml + '</div>' +
-    '<div class="study-detail-group"><h3 class="study-minor-title">词根</h3>' + rootHtml + '</div></div></section>' +
-    '<section class="entry-section study-entry-section" aria-labelledby="study-relations-heading"><div class="entry-aside"><p class="entry-no">04</p><h2 id="study-relations-heading">近反义词</h2></div>' + relationHtml + '</section>';
+  const sections = [];
+  function section(key, label, content) {
+    const id = 'study-' + key + '-heading';
+    sections.push('<section class="entry-section study-entry-section" aria-labelledby="' + id + '">' +
+      '<div class="entry-aside"><p class="entry-no">' + pad2(sections.length + 1) +
+      '</p><h2 id="' + id + '">' + label + '</h2></div>' + content + '</section>');
+  }
+  if (senses.length) section('meaning', '释义', senseHtml);
+  if (exampleList.length) section('context', '例句', exampleHtml);
+  if (forms.length || root) {
+    section('family', forms.length && root ? '词形与词根' : forms.length ? '词形' : '词根',
+      '<div class="study-family-groups">' + (forms.length ? formsHtml : '') + (root ? rootHtml : '') + '</div>');
+  }
+  if (relationGroups.length) section('relations', '关联词', relationHtml);
+  return sections.join('') || '<p class="study-detail-empty">暂无详细资料</p>';
 }
 function studyWordHeaderHtml(st) {
   const word = st.word || {};
@@ -2043,7 +2064,7 @@ function studyWordHeaderHtml(st) {
     '</div></header>';
 }
 function studySkippedNoteHtml() {
-  return '<div class="study-skipped-note" role="status">' + icon('check') + '<p>已移出学习和复习，不再出现。<a class="text-link" href="/app/quick-known" data-go="quick-known">去秒杀名单</a>找它。</p></div>';
+  return '<div class="study-skipped-note" role="status">' + icon('check') + '<p>已移出学习和复习，可在<a class="text-link" href="/app/quick-known" data-go="quick-known">秒杀名单</a>恢复。</p></div>';
 }
 function studyNextFooter(st) {
   const errorHtml = st.nextError ? '<div class="study-inline-error study-next-error" role="alert"><p class="study-inline-title">还没有进入下一个</p><p>' + esc(st.nextError) + '</p></div>' : '';
@@ -2285,6 +2306,34 @@ function quickKnownPhoneticsHtml(word) {
   if (word.phonetic_us) bits.push('<span><b>US</b>' + esc(word.phonetic_us) + '</span>');
   return bits.length ? '<p class="quick-known-phon">' + bits.join('') + '</p>' : '';
 }
+async function restoreQuickWord(button) {
+  if (button.disabled) return;
+  const id = button.dataset.restoreWord;
+  const seq = routeSeq;
+  const error = $('.restore-error', button.parentElement);
+  error.hidden = true;
+  button.disabled = true;
+  button.textContent = '恢复中…';
+  try {
+    const result = await api('/srs/quick-known/' + encodeURIComponent(id) + '/restore', { method: 'POST' });
+    if (seq !== routeSeq) return;
+    if (result?.word_id !== id || typeof result.restored !== 'boolean') throw new Error('invalid response');
+    toast(result.restored ? '已恢复为未学候选，今天的计划不变。' : '该词已不在名单中。');
+    const page = Number(new URLSearchParams(location.search).get('page')) || 1;
+    const lastOnPage = $$('.quick-known-item').length === 1;
+    if (page > 1 && lastOnPage) {
+      navigate('quick-known', { page: page - 1 }, { replace: true });
+    } else {
+      handleRoute();
+    }
+  } catch (err) {
+    if (seq !== routeSeq || err.authLost) return;
+    button.disabled = false;
+    button.textContent = '重试';
+    error.textContent = '恢复失败，请重试';
+    error.hidden = false;
+  }
+}
 async function renderQuickKnown(seq) {
   const raw = new URLSearchParams(location.search).get('page') || '1';
   const page = /^[1-9][0-9]*$/.test(raw) ? Number(raw) : 1;
@@ -2295,13 +2344,13 @@ async function renderQuickKnown(seq) {
   const size = Math.max(1, Number(data && data.page_size || 20));
   const pages = Math.max(1, Math.ceil(total / size));
   const items = Array.isArray(data && data.items) ? data.items : [];
-  setText('#quickKnownSummary', '已记住、不再学习和复习的词。');
+  setText('#quickKnownSummary', '恢复后按未学词处理，不改今日计划，不恢复旧记录。');
   setText('#quickKnownCount', '共 ' + formatCount(total) + ' 个词');
   const body = $('#quickKnownBody');
   if (!body) return;
   if (!total) {
     body.innerHTML = '<div class="quick-known-empty"><p class="folio">QUICK KNOWN</p><h2 class="quick-known-empty-title">还没有「秒了」的词</h2>' +
-      '<p>在今日学习里点「秒了」，这个词会永久退出学习和复习，留在这里。</p>' +
+      '<p>在今日学习里点「秒了」，这个词就会出现在这里，之后可以逐词恢复。</p>' +
       '<div class="quick-known-empty-actions"><a class="btn btn--primary" href="/app/review" data-go="review">去今日学习' + icon('arrow-right') + '</a>' +
       '<a class="btn btn--outline" href="/app/today" data-go="today">回到今天</a></div></div>';
     paintProfile();
@@ -2328,13 +2377,14 @@ async function renderQuickKnown(seq) {
       '<p class="quick-known-gloss">' + gloss + '</p>' +
       (word ? '' : '<p class="quick-known-id">' + esc(item.word_id || '') + '</p>') +
       '</div>' +
-      '<div class="quick-known-meta"><span>不再复习</span><time datetime="' + esc(item.skipped_at || '') + '">' + esc(formatDateTime(item.skipped_at)) + '</time></div>' +
+      '<div class="quick-known-meta"><button class="restore-word" type="button" data-restore-word="' + esc(item.word_id) + '" aria-label="恢复 ' + esc(lemma) + '">恢复</button>' +
+      '<p class="restore-error" role="alert" hidden></p><time datetime="' + esc(item.skipped_at || '') + '">' + esc(formatDateTime(item.skipped_at)) + '</time></div>' +
       '</article>';
   }).join('');
   const prev = '<button class="btn btn--outline btn--sm" type="button" data-quick-page="' + (current - 1) + '"' + (current > 1 ? '' : ' disabled') + '>' + icon('arrow-left') + '上一页</button>';
   const next = '<button class="btn btn--outline btn--sm" type="button" data-quick-page="' + (current + 1) + '"' + (current < pages ? '' : ' disabled') + '>下一页' + icon('arrow-right') + '</button>';
-  body.innerHTML = '<div class="quick-known-list">' + listHtml + '</div>' +
-    '<nav class="quick-known-pagination" aria-label="秒杀名单分页">' + prev + '<span class="pager-status">第 ' + current + ' / ' + pages + ' 页</span>' + next + '</nav>';
+  body.innerHTML = '<div class="quick-known-list">' + listHtml + '</div>' + (pages > 1 ?
+    '<nav class="quick-known-pagination" aria-label="秒杀名单分页">' + prev + '<span class="pager-status">第 ' + current + ' / ' + pages + ' 页</span>' + next + '</nav>' : '');
   paintProfile();
 }
 /* @@INIT@@ */
@@ -2349,6 +2399,17 @@ function bootAuth() {
 }
 
 function bindAppEvents() {
+  $('.notebook-tabs').addEventListener('keydown', event => {
+    const tabs = $$('.notebook-tab');
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  });
   var authForm = $('#authForm');
   if (authForm) authForm.addEventListener('submit', onAuthSubmit);
   var authEmail = $('#auth-email');

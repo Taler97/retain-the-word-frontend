@@ -30,7 +30,7 @@ async function dashboard(t, overrides = {}) {
   const requests = [];
   window.fetch = async (url, options) => {
     const path = url.split('?')[0];
-    requests.push([path, options.method]);
+    requests.push([path, options.method, options.body]);
     const data = await responses[path];
     if (data instanceof Error) throw data;
     return Response.json({ code: 0, message: 'ok', data });
@@ -89,4 +89,67 @@ test('plan request failure offers retry instead of an empty plan', async t => {
   await flush();
   assert.equal(find('#appLoading').hidden, true);
   assert.equal(find('#day-start').textContent, '继续学习');
+});
+
+test('mobile has five destinations and keeps book and quick-known reachable', async t => {
+  const { find } = await dashboard(t);
+  const nav = find('.mobile-tabbar');
+  assert.deepEqual([...nav.querySelectorAll('a')].map(a => a.textContent.trim()),
+    ['今天', '阅读', '生词本', '进度', '我的']);
+  for (const route of ['books', 'quick-known']) {
+    assert.ok(find('#screen-settings [data-go="' + route + '"]'));
+    assert.ok(find('#screen-today [data-go="' + route + '"]'));
+  }
+});
+
+test('restoring a missing word uses a single bodyless request and never enters study', async t => {
+  const id = 'w_00000001';
+  const path = '/srs/quick-known/' + id + '/restore';
+  const { find, requests, responses } = await dashboard(t, {
+    '/srs/quick-known': { total: 1, items: [{ word_id: id, word: null }] },
+    [path]: new Error('offline')
+  });
+  find('.day-quick').click();
+  await flush();
+  const button = find('[data-restore-word]');
+  assert.equal(button.dataset.restoreWord, id);
+  button.click();
+  button.click();
+  await flush();
+  assert.equal(button.disabled, false);
+  assert.match(find('.restore-error').textContent, /重试/);
+  responses[path] = { word_id: id, restored: false };
+  responses['/srs/quick-known'] = { total: 0, items: [] };
+  button.click();
+  await flush();
+  assert.ok(find('.quick-known-empty'));
+  assert.deepEqual(requests.filter(([, method]) => method !== 'GET'),
+    [[path, 'POST', undefined], [path, 'POST', undefined]]);
+});
+
+test('restoring the last word on a later page returns to the previous page', async t => {
+  const word_id = 'w_00000021';
+  const { find, responses } = await dashboard(t, {
+    '/srs/quick-known': { total: 21, page: 1, items: [{ word_id: 'w_00000001' }] },
+    ['/srs/quick-known/' + word_id + '/restore']: { word_id, restored: true }
+  });
+  find('.day-quick').click();
+  await flush();
+  responses['/srs/quick-known'] = { total: 21, page: 2, items: [{ word_id }] };
+  find('[data-quick-page="2"]').click();
+  await flush();
+  responses['/srs/quick-known'] = { total: 20, page: 1, items: [{ word_id: 'w_00000001' }] };
+  find('[data-restore-word]').click();
+  await flush();
+  assert.equal(find('[data-restore-word]').ownerDocument.location.search, '?page=1');
+});
+
+test('keyboard navigation selects the next notebook source', async t => {
+  const { find } = await dashboard(t, { '/srs/notebook': { total: 0, items: [] } });
+  find('.mobile-tabbar [data-go="notebook"]').click();
+  await flush();
+  const tab = find('.notebook-tab');
+  const { KeyboardEvent } = tab.ownerDocument.defaultView;
+  tab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  assert.equal(find('.notebook-tab[aria-selected=true]').dataset.filter, 'reading');
 });

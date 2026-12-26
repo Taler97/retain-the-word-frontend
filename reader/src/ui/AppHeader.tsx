@@ -11,11 +11,11 @@ export function AppHeader() {
       <div className="app-header__inner">
         <Link to="/reader/" className="brand" aria-label="阅读画布首页">
           <span className="brand__mark" aria-hidden="true">
-            R
+            L
           </span>
           <span className="brand__text">
             <span className="brand__name">阅读画布</span>
-            <span className="brand__sub">Retain Reader</span>
+            <span className="brand__sub">Lword Reader</span>
           </span>
         </Link>
         {token ? (
